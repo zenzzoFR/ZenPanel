@@ -230,12 +230,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    Si apiKey est vide, le panel fonctionne sans compte (données locales).
    ===================================================================== */
 const FIREBASE_CONFIG={
-  apiKey:"",
-  authDomain:"",
-  projectId:"",
-  appId:""
+  apiKey:"AIzaSyBcFa4aNM2A5MvAc-ZUGn5M9BnegXTIfro",
+  authDomain:"zenpanel-7506a.firebaseapp.com",
+  projectId:"zenpanel-7506a",
+  appId:"1:491649968196:web:5f2cc92f3fa18246a0f411"
 };
-const SYNC_ENABLED=!!FIREBASE_CONFIG.apiKey;
 
 /* ---------- Stockage local (repli en mémoire si bloqué) ---------- */
 const store=(()=>{const mem={};return{
