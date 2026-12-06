@@ -4,145 +4,203 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Mon panel</title>
+<meta name="theme-color" content="#0e0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZenPanel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ZenPanel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235e75f6'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#101014; --surface:#1a1a22; --surface2:#23232d; --line:#2a2a35;
-  --text:#ececf1; --muted:#8e8e9c; --accent:#5e75f6; --accent-ink:#fff;
-  --haute:#f0627a; --normale:#e3b04b; --basse:#5ec2a0;
-  --radius:12px;
+  --bg:#0e0f14; --rail:#15161d; --surface:#181a22; --raise:#21232d; --line:#2a2c38;
+  --text:#eceef4; --muted:#8c90a0; --accent:#5e75f6; --accent-ink:#fff;
+  --haute:#f06a84; --normale:#e8b45a; --basse:#4fc9a0; --good:#4fc9a0;
+  --r-lg:22px; --r-md:14px; --r-sm:9px;
 }
 [data-theme="light"]{
-  --bg:#f5f5f8; --surface:#ffffff; --surface2:#ececf2; --line:#dcdce6;
-  --text:#181820; --muted:#6c6c7a; --accent:#4a60e0;
+  --bg:#f3f4f8; --rail:#ffffff; --surface:#ffffff; --raise:#eceef4; --line:#dcdfe8;
+  --text:#171923; --muted:#666b7c; --accent:#4659e0;
 }
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
 body{
-  background:var(--bg); color:var(--text);
+  background:var(--bg);color:var(--text);
   font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
 }
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 ul{list-style:none;padding:0}
+svg{display:block}
 
-/* Layout */
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-.side{position:sticky;top:0;height:100vh;padding:26px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;padding:0 10px 18px}
+/* ---------- Structure ---------- */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh;gap:8px;padding:16px}
+.side{position:sticky;top:16px;height:calc(100vh - 32px);padding:22px 12px;display:flex;flex-direction:column;gap:3px;background:var(--rail);border:1px solid var(--line);border-radius:var(--r-lg)}
+.brand{font-size:19px;font-weight:600;letter-spacing:-.02em;padding:2px 12px 20px}
 .brand span{color:var(--accent)}
-.nav{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;color:var(--muted);text-align:left;width:100%}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--muted);text-align:left;width:100%;font-weight:500}
 .nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nav:hover{background:var(--surface);color:var(--text)}
-.nav[aria-current="page"]{background:var(--surface2);color:var(--text)}
+.nav:hover{background:var(--raise);color:var(--text)}
+.nav[aria-current="page"]{background:var(--raise);color:var(--text)}
 .nav[aria-current="page"] svg{color:var(--accent)}
-.main{padding:30px clamp(16px,4vw,48px) 56px;max-width:1040px;width:100%}
+.main{padding:18px clamp(14px,3.5vw,44px) 56px;max-width:1040px;width:100%}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
-h1{font-size:28px;letter-spacing:-.02em;line-height:1.15}
-h2{font-size:17px;font-weight:600;margin-bottom:12px}
-.ghost{color:var(--muted);font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+.tools{display:flex;gap:10px;align-items:center}
+h1{font-size:28px;font-weight:650;letter-spacing:-.025em;line-height:1.15}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin-bottom:12px}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--surface);border:1px solid var(--line)}
+.iconbtn:hover{color:var(--text)}
+.iconbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.avatar{position:relative;width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-weight:650;display:grid;place-items:center}
+.dot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--muted)}
+.dot.s-ok{background:var(--good)} .dot.s-save{background:var(--normale)} .dot.s-bad{background:var(--haute)} .dot.s-local{background:var(--muted)}
+.ghost{color:var(--muted);font-size:14px;padding:7px 12px;border-radius:10px;border:1px solid var(--line)}
 .ghost:hover{color:var(--text);background:var(--surface)}
-.muted{color:var(--muted)}
-.small{font-size:14px}
+.muted{color:var(--muted)} .small{font-size:14px}
 .section{padding:22px 0;border-top:1px solid var(--line)}
-.section:first-of-type{border-top:0;padding-top:0}
+.section:first-child{border-top:0;padding-top:0}
 
-/* Controls */
+/* ---------- Champs & boutons ---------- */
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-input,select,textarea{
-  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0
-}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:var(--accent)}
 input::placeholder,textarea::placeholder{color:var(--muted)}
-input.grow,textarea.grow{flex:1 1 200px}
-.btn{background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:10px;font-weight:600}
-.btn:hover{filter:brightness(1.08)}
-.btn.sub{background:var(--surface2);color:var(--text);font-weight:500}
-.empty{color:var(--muted);padding:14px 0}
+.grow{flex:1 1 200px}
+.btn{background:var(--accent);color:var(--accent-ink);padding:11px 18px;border-radius:12px;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn.sub{background:var(--raise);color:var(--text);font-weight:500}
+.empty{color:var(--muted);padding:12px 0}
+.link{color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.link:hover{color:var(--text)}
 
-/* Tasks */
-.task{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.check{width:22px;height:22px;border-radius:7px;border:2px solid var(--muted);flex:none;position:relative}
+/* ---------- Accueil ---------- */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(20px,4vw,36px);margin-bottom:30px}
+.hdate{color:var(--muted);font-size:15px}
+.clock{font-size:clamp(58px,11vw,104px);font-weight:200;letter-spacing:-.04em;line-height:1;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.hgreet{font-size:17px}
+.ringsvg{width:128px;height:128px;flex:none}
+.rtrack{fill:none;stroke:var(--raise);stroke-width:10}
+.rbar{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round}
+.rnum{fill:var(--text);font-size:23px;font-weight:600}
+.rlab{fill:var(--muted);font-size:11px}
+.home-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:0 44px}
+.mini{display:flex;gap:8px;flex-wrap:wrap}
+.mini a{padding:8px 13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--text);font-size:14px}
+.mini a:hover{background:var(--raise)}
+
+/* ---------- Tâches ---------- */
+.task{display:flex;align-items:center;gap:12px;padding:11px 12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--p,var(--line));border-radius:var(--r-md);margin-bottom:8px}
+.task.haute{--p:var(--haute)} .task.normale{--p:var(--normale)} .task.basse{--p:var(--basse)}
+.task.done{opacity:.55}
+.check{width:24px;height:24px;border-radius:8px;border:2px solid var(--muted);flex:none;position:relative}
+.check:hover{border-color:var(--accent)}
 .check[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
-.check[aria-pressed="true"]::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.check[aria-pressed="true"]::after{content:"";position:absolute;left:6px;top:1px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ttext{flex:1;min-width:0;overflow-wrap:anywhere}
-.task.done .ttext{text-decoration:line-through;color:var(--muted)}
+.task.done .ttext{text-decoration:line-through}
 .prio{font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid currentColor}
 .prio.haute{color:var(--haute)} .prio.normale{color:var(--normale)} .prio.basse{color:var(--basse)}
-.x{color:var(--muted);font-size:20px;line-height:1;padding:4px 8px;border-radius:6px}
+.x{color:var(--muted);font-size:20px;line-height:1;padding:4px 8px;border-radius:8px}
 .x:hover{color:var(--haute)}
+.ghead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
 
-/* Notes */
-.notes{display:grid;grid-template-columns:290px 1fr;gap:22px;min-height:60vh}
-.nitem{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid transparent}
+/* ---------- Notes ---------- */
+.notes{display:grid;grid-template-columns:290px 1fr;gap:22px;min-height:62vh}
+.nitem{display:block;width:100%;text-align:left;padding:11px 13px;border-radius:var(--r-md);border:1px solid transparent}
 .nitem:hover{background:var(--surface)}
 .nitem[aria-current="true"]{background:var(--surface);border-color:var(--line)}
 .nitem b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nitem span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.neditor{display:flex;flex-direction:column;gap:10px;min-width:0}
-.neditor input{font-size:20px;font-weight:600;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0}
-.neditor textarea{flex:1;min-height:320px;resize:vertical;line-height:1.6}
+.pindot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:middle}
+.neditor{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px}
+.neditor input{font-size:22px;font-weight:650;letter-spacing:-.02em;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0}
+.neditor input:focus{outline:0;border-color:var(--accent)}
+.neditor textarea{flex:1;min-height:320px;resize:vertical;line-height:1.65;background:none;border:0;padding:6px 0}
+.neditor textarea:focus{outline:0}
 .back{display:none}
 
-/* Kanban */
+/* ---------- Planning vidéo ---------- */
 .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
-.col{background:var(--surface);border-radius:var(--radius);padding:12px}
-.col h2{display:flex;justify-content:space-between;font-size:15px;margin-bottom:10px}
-.col h2 span{color:var(--muted);font-weight:400}
-.vcard{background:var(--surface2);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px}
+.col h2{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:12px}
+.col h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--k,var(--muted))}
+.col h2 span{margin-left:auto;color:var(--muted);font-weight:400}
+.col[data-k="idee"]{--k:var(--muted)} .col[data-k="tournage"]{--k:var(--normale)} .col[data-k="montage"]{--k:var(--accent)} .col[data-k="publiee"]{--k:var(--good)}
+.vcard{background:var(--raise);border-radius:var(--r-md);padding:11px 13px;margin-bottom:8px}
 .vcard p{overflow-wrap:anywhere;margin-bottom:8px}
 .vact{display:flex;justify-content:space-between;align-items:center}
-.vact button{color:var(--muted);padding:2px 8px;border-radius:6px;font-size:15px}
+.vact button{color:var(--muted);padding:2px 9px;border-radius:8px;font-size:16px}
 .vact button:hover{color:var(--text);background:var(--surface)}
 .vact button[disabled]{opacity:.25;pointer-events:none}
 
-/* Ideas */
-.idea{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+/* ---------- Idées ---------- */
+.idea{display:flex;gap:10px;align-items:flex-start;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
 .idea p{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
 
-/* Links */
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+/* ---------- Liens ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px}
 .tile{position:relative}
-.tile a{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:14px;background:var(--surface);border-radius:var(--radius);text-decoration:none;color:var(--text);height:100%}
-.tile a:hover{background:var(--surface2)}
-.tile i{font-style:normal;width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.tile a{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);text-decoration:none;color:var(--text);height:100%}
+.tile a:hover{background:var(--raise)}
+.tile i{font-style:normal;width:38px;height:38px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
 .tile em{font-style:normal;font-size:14px;overflow-wrap:anywhere}
-.tile .x{position:absolute;top:4px;right:4px;background:var(--bg)}
+.tile .x{position:absolute;top:6px;right:6px;background:var(--bg);border-radius:50%}
 
-/* Goals */
-.goal{padding:16px 0;border-bottom:1px solid var(--line)}
-.ghead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
-.bar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+/* ---------- Objectifs ---------- */
+.goal{padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:12px}
+.goal.flat{padding:0 0 16px;background:none;border:0;border-radius:0}
+.bar{height:10px;background:var(--raise);border-radius:99px;overflow:hidden}
 .bar div{height:100%;background:var(--accent);border-radius:99px}
-.bar.done div{background:var(--basse)}
-.gctl{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.gctl input{width:96px;padding:6px 10px}
-.gctl .step{background:var(--surface2);padding:5px 12px;border-radius:8px;font-size:14px}
+.bar.done div{background:var(--good)}
+.gctl{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.gctl input{width:100px;padding:7px 11px}
+.gctl .step{background:var(--raise);padding:6px 13px;border-radius:10px;font-size:14px}
 
-/* Home */
-.hello{margin-bottom:28px}
-.hello p{color:var(--muted)}
-.home-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:0 40px}
-.mini{display:flex;gap:8px;flex-wrap:wrap}
-.mini a{padding:7px 12px;background:var(--surface);border-radius:9px;text-decoration:none;color:var(--text);font-size:14px}
-.mini a:hover{background:var(--surface2)}
-.note-soon{font-size:14px;color:var(--muted);padding-top:10px}
+/* ---------- Compte ---------- */
+.acc{max-width:520px}
+.acc .who{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.acc .who .avatar{width:54px;height:54px;font-size:22px}
+.acc .stat{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.acc .stat i{position:static;display:inline-block;width:9px;height:9px;border-radius:50%;border:0}
 
-/* Mobile */
+/* ---------- Connexion ---------- */
+.gate{min-height:86vh;display:grid;place-items:center;padding:20px}
+.gbox{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.wordmark{font-size:44px;font-weight:300;letter-spacing:-.04em}
+.wordmark span{color:var(--accent);font-weight:600}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-weight:600;margin-top:10px}
+.gbtn:hover{background:var(--raise)}
+.gl{width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:13px;display:grid;place-items:center}
+.sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:4px 0}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gmsg{min-height:22px;font-size:14px;color:var(--haute)}
+.gmsg.ok{color:var(--good)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;z-index:50;opacity:0;pointer-events:none}
+.toast.show{opacity:1}
+.gated .side{display:none}
+.gated .app{display:block;padding:0}
+
+/* ---------- Mobile ---------- */
 @media (max-width:760px){
-  .app{display:block}
-  .side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;justify-content:space-around;gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:var(--bg);z-index:10}
+  .app{display:block;padding:0}
+  .side{position:fixed;top:auto;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;flex-direction:row;justify-content:space-around;gap:0;padding:6px 4px;border-radius:22px;z-index:10;background:color-mix(in srgb,var(--rail) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
   .brand{display:none}
-  .nav{flex-direction:column;gap:2px;font-size:10.5px;padding:5px 2px;justify-content:center;text-align:center;border-radius:8px}
-  .main{padding:20px 16px 100px}
-  h1{font-size:24px}
+  .nav{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 2px;justify-content:center;text-align:center;border-radius:14px;font-weight:500}
+  .main{padding:calc(14px + env(safe-area-inset-top)) 16px 110px}
+  h1{font-size:25px}
   .home-grid{grid-template-columns:1fr}
-  .board{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+  .ringsvg{width:92px;height:92px}
+  .rnum{font-size:25px} .rlab{font-size:12px}
+  .board{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:82%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
   .col{scroll-snap-align:start}
   .notes{grid-template-columns:1fr}
   .notes.open .nlist{display:none}
   .notes:not(.open) .neditor{display:none}
   .back{display:inline-block}
+  .toast{bottom:100px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -150,7 +208,7 @@ input.grow,textarea.grow{flex:1 1 200px}
 <body>
 <div class="app">
   <nav class="side" aria-label="Navigation principale">
-    <div class="brand">Mon <span>panel</span></div>
+    <div class="brand">Zen<span>Panel</span></div>
     <button class="nav" data-a="go" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
     <button class="nav" data-a="go" data-view="notes"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg>Notes</button>
     <button class="nav" data-a="go" data-view="tasks"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Tâches</button>
@@ -161,15 +219,30 @@ input.grow,textarea.grow{flex:1 1 200px}
   </nav>
   <main class="main" id="view"></main>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script>
-/* ---------- Stockage (localStorage, avec repli en mémoire si bloqué) ---------- */
+/* =====================================================================
+   CONFIGURATION FIREBASE (pour le compte et la synchronisation)
+   Colle ici la configuration de ton projet Firebase.
+   Ces valeurs ne sont pas secrètes : la sécurité vient des règles Firestore.
+   Si apiKey est vide, le panel fonctionne sans compte (données locales).
+   ===================================================================== */
+const FIREBASE_CONFIG={
+  apiKey:"",
+  authDomain:"",
+  projectId:"",
+  appId:""
+};
+const SYNC_ENABLED=!!FIREBASE_CONFIG.apiKey;
+
+/* ---------- Stockage local (repli en mémoire si bloqué) ---------- */
 const store=(()=>{const mem={};return{
   get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},
   set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}
 }})();
-
-const KEY='mon-panel-v1';
+const KEY='mon-panel-v1', META='mon-panel-meta', GUEST='mon-panel-guest';
 const defaults={
   name:'Enzo', theme:'dark',
   notes:[], tasks:[], videos:[], ideas:[], goals:[],
@@ -186,7 +259,10 @@ function load(){
   return structuredClone(defaults);
 }
 let S=load();
-const save=()=>store.set(KEY,JSON.stringify(S));
+let meta={};try{meta=JSON.parse(store.get(META)||'{}')}catch(e){}
+const saveMeta=()=>store.set(META,JSON.stringify(meta));
+const localSave=()=>store.set(KEY,JSON.stringify(S));
+function save(){localSave();meta.dirty=true;saveMeta();schedulePush()}
 
 /* ---------- Utilitaires ---------- */
 const $=s=>document.querySelector(s);
@@ -199,14 +275,30 @@ const sortedTasks=()=>[...S.tasks].sort((a,b)=>(RANK[a.prio]-RANK[b.prio])||(a.c
 const pct=g=>g.target>0?Math.min(100,Math.round(g.current/g.target*100)):0;
 const fmt=n=>Number(n).toLocaleString('fr-FR');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const safeParse=t=>{try{return JSON.parse(t)||{}}catch(e){return{}}};
 function normUrl(u){u=u.trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{return new URL(u).href}catch(e){return''}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function cloudData(){const{theme,...rest}=S;return rest}
+function mergeData(cloud,local){
+  const out={...local,...cloud};
+  for(const k of['notes','tasks','videos','ideas','goals','links']){
+    const map=new Map();
+    (local[k]||[]).forEach(x=>map.set(x.id,x));
+    (cloud[k]||[]).forEach(x=>map.set(x.id,x));
+    out[k]=[...map.values()];
+  }
+  return out;
+}
 
-let view='home', openNote=null, editLinks=false;
-const TITLES={home:'Accueil',notes:'Notes',tasks:'Tâches du jour',videos:'Planning vidéo',ideas:'Idées de contenu',links:'Liens rapides',goals:'Objectifs'};
+let view='home', openNote=null, editLinks=false, pendingRender=false;
+const TITLES={home:'ZenPanel',notes:'Notes',tasks:'Tâches du jour',videos:'Planning vidéo',ideas:'Idées de contenu',links:'Liens rapides',goals:'Objectifs',account:'Compte'};
+const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON='<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>';
 
-/* ---------- Fragments réutilisables ---------- */
+/* ---------- Fragments ---------- */
 function taskRow(t){
-  return `<li class="task ${t.done?'done':''}">
+  return `<li class="task ${t.prio} ${t.done?'done':''}">
     <button class="check" data-a="toggle-task" data-id="${t.id}" aria-pressed="${t.done}" aria-label="Marquer comme ${t.done?'à faire':'terminée'} : ${esc(t.text)}"></button>
     <span class="ttext">${esc(t.text)}</span>
     <button class="prio ${t.prio}" data-a="cycle-prio" data-id="${t.id}" title="Changer la priorité">${PRIO_LABEL[t.prio]}</button>
@@ -215,7 +307,7 @@ function taskRow(t){
 }
 function goalBlock(g,controls){
   const p=pct(g);
-  return `<div class="goal">
+  return `<div class="goal ${controls?'':'flat'}">
     <div class="ghead"><strong>${esc(g.name)}</strong><span class="muted small">${fmt(g.current)} / ${fmt(g.target)} · ${p} %</span></div>
     <div class="bar ${p>=100?'done':''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><div style="width:${p}%"></div></div>
     ${controls?`<div class="gctl">
@@ -227,6 +319,15 @@ function goalBlock(g,controls){
     </div>`:''}
   </div>`;
 }
+function ring(done,total){
+  const C=2*Math.PI*50,r=total?done/total:0;
+  return `<svg viewBox="0 0 120 120" class="ringsvg" role="img" aria-label="${done} tâches terminées sur ${total}">
+    <circle cx="60" cy="60" r="50" class="rtrack"/>
+    <circle cx="60" cy="60" r="50" class="rbar" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-r)).toFixed(1)}" transform="rotate(-90 60 60)"/>
+    <text x="60" y="60" text-anchor="middle" class="rnum">${done}/${total}</text>
+    <text x="60" y="78" text-anchor="middle" class="rlab">terminées</text></svg>`;
+}
+const timeNow=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 
 /* ---------- Vues ---------- */
 const views={
@@ -235,29 +336,33 @@ const views={
     const hello=(h>=5&&h<18)?'Bonjour':'Bonsoir';
     const date=cap(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
     const todo=sortedTasks().filter(t=>!t.done);
+    const total=S.tasks.length,done=total-todo.length;
     const shown=todo.slice(0,5);
-    return `<div class="hello"><h2 style="font-size:22px;margin-bottom:2px">${hello}, ${esc(S.name)}</h2><p>${date}</p></div>
-    <div class="home-grid">
-      <div>
-        <section class="section"><h2>À faire aujourd'hui</h2>
-          ${shown.length?`<ul>${shown.map(taskRow).join('')}</ul>${todo.length>5?`<p class="muted small" style="padding-top:8px">+ ${todo.length-5} autres dans l'onglet Tâches</p>`:''}`
-            :`<p class="empty">Rien à faire pour l'instant. Ajoute une tâche dans l'onglet Tâches.</p>`}
-        </section>
-        <section class="section"><h2>Noter une idée</h2>
-          <div class="row"><input class="grow" id="quickIdea" placeholder="Une idée de vidéo, de jeu, de miniature…"><button class="btn" data-a="quick-idea">Enregistrer</button></div>
-          <p class="muted small">${S.ideas.length} idée${S.ideas.length>1?'s':''} dans la boîte</p>
-        </section>
-      </div>
-      <div>
-        <section class="section"><h2>Objectifs</h2>
-          ${S.goals.length?S.goals.slice(0,3).map(g=>goalBlock(g,false)).join(''):`<p class="empty">Aucun objectif. Fixe-toi un premier cap dans l'onglet Objectifs.</p>`}
-        </section>
-        <section class="section"><h2>Liens rapides</h2>
-          <div class="mini">${S.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')||'<span class="empty">Aucun lien.</span>'}</div>
-          <p class="note-soon">Google Agenda, Gmail et YouTube se connecteront dans les prochaines étapes.</p>
-        </section>
-      </div>
-    </div>`;
+    const line=todo.length?`${todo.length} tâche${todo.length>1?'s':''} à faire aujourd'hui.`:(total?"Tout est fait pour aujourd'hui.":'Aucune tâche pour le moment.');
+    return `<section class="hero">
+        <div><p class="hdate">${date}</p><div class="clock" id="clock">${timeNow()}</div><p class="hgreet">${hello}, ${esc(S.name)}. ${line}</p></div>
+        ${ring(done,total)}
+      </section>
+      <div class="home-grid">
+        <div>
+          <section class="section"><h2>À faire</h2>
+            ${shown.length?`<ul>${shown.map(taskRow).join('')}</ul>${todo.length>5?`<p class="muted small">+ ${todo.length-5} autres dans l'onglet Tâches</p>`:''}`
+              :`<p class="empty">Rien en attente. Ajoute une tâche dans l'onglet Tâches.</p>`}
+          </section>
+          <section class="section"><h2>Noter une idée</h2>
+            <div class="row"><input class="grow" id="quickIdea" placeholder="Une idée de vidéo, de jeu, de miniature…"><button class="btn" data-a="quick-idea">Enregistrer</button></div>
+            <p class="muted small">${S.ideas.length} idée${S.ideas.length>1?'s':''} dans la boîte</p>
+          </section>
+        </div>
+        <div>
+          <section class="section"><h2>Objectifs</h2>
+            ${S.goals.length?S.goals.slice(0,3).map(g=>goalBlock(g,false)).join(''):`<p class="empty">Aucun objectif. Fixe-toi un premier cap dans l'onglet Objectifs.</p>`}
+          </section>
+          <section class="section"><h2>Liens rapides</h2>
+            <div class="mini">${S.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')||'<span class="empty">Aucun lien.</span>'}</div>
+          </section>
+        </div>
+      </div>`;
   },
 
   notes(){
@@ -281,7 +386,7 @@ const views={
   },
 
   tasks(){
-    const todo=sortedTasks().filter(t=>!t.done), done=sortedTasks().filter(t=>t.done);
+    const todo=sortedTasks().filter(t=>!t.done),done=sortedTasks().filter(t=>t.done);
     return `<div class="row">
         <input class="grow" id="taskInput" placeholder="Nouvelle tâche">
         <select id="taskPrio" aria-label="Priorité"><option value="haute">Haute</option><option value="normale" selected>Normale</option><option value="basse">Basse</option></select>
@@ -296,13 +401,13 @@ const views={
     return `<div class="row"><input class="grow" id="videoInput" placeholder="Titre ou sujet de la vidéo"><button class="btn" data-a="add-video">Ajouter</button></div>
     <div class="board">${STATUTS.map(([k,label],i)=>{
       const items=S.videos.filter(v=>v.status===k);
-      return `<section class="col"><h2>${label}<span>${items.length}</span></h2>
+      return `<section class="col" data-k="${k}"><h2>${label}<span>${items.length}</span></h2>
         ${items.map(v=>`<div class="vcard"><p>${esc(v.title)}</p>
           <div class="vact">
             <button data-a="move-video" data-id="${v.id}" data-dir="-1" ${i===0?'disabled':''} aria-label="Reculer d'une étape">←</button>
             <button data-a="del-video" data-id="${v.id}" aria-label="Supprimer la vidéo">×</button>
             <button data-a="move-video" data-id="${v.id}" data-dir="1" ${i===STATUTS.length-1?'disabled':''} aria-label="Avancer d'une étape">→</button>
-          </div></div>`).join('')||`<p class="muted small" style="padding:4px 2px">Vide</p>`}
+          </div></div>`).join('')||`<p class="muted small" style="padding:2px">Vide</p>`}
       </section>`}).join('')}</div>`;
   },
 
@@ -321,7 +426,7 @@ const views={
       <button class="btn" data-a="add-link">Ajouter</button>
       <button class="ghost" data-a="toggle-edit-links">${editLinks?'Terminé':'Modifier'}</button>
     </div>
-    ${S.links.length?`<div class="tiles">${S.links.map(l=>`<div class="tile"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><i>${esc(l.name.charAt(0).toUpperCase())}</i><em>${esc(l.name)}</em></a>
+    ${S.links.length?`<div class="tiles">${S.links.map(l=>`<div class="tile"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><i style="background:hsl(${hue(l.name)} 55% 50%)">${esc(l.name.charAt(0).toUpperCase())}</i><em>${esc(l.name)}</em></a>
       ${editLinks?`<button class="x" data-a="del-link" data-id="${l.id}" aria-label="Supprimer ${esc(l.name)}">×</button>`:''}</div>`).join('')}</div>`
       :`<p class="empty">Aucun lien. Ajoute un site que tu ouvres souvent.</p>`}`;
   },
@@ -334,29 +439,90 @@ const views={
       <button class="btn" data-a="add-goal">Ajouter</button>
     </div>
     ${S.goals.length?S.goals.map(g=>goalBlock(g,true)).join(''):`<p class="empty">Aucun objectif. Indique un nom, ta valeur actuelle et ta cible.</p>`}`;
+  },
+
+  account(){
+    const initial=esc((user?.email||S.name||'?').charAt(0).toUpperCase());
+    let top='';
+    if(!SYNC_ENABLED){
+      top=`<div class="section"><h2>Synchronisation</h2><p class="muted">Le compte n'est pas encore configuré. Tes données restent sur cet appareil. Pour les retrouver sur tous tes appareils, renseigne FIREBASE_CONFIG au début du fichier index.html.</p></div>`;
+    }else if(fbFailed){
+      top=`<div class="section"><h2>Synchronisation</h2><p class="muted">Impossible de charger le service de compte (pas de connexion ?). Tes données restent disponibles sur cet appareil.</p></div>`;
+    }else if(user){
+      top=`<div class="who"><div class="avatar" style="position:relative">${initial}</div><div><strong>${esc(user.email||'Compte Google')}</strong><div class="stat"><i class="dot ${syncCls[syncState]}"></i><span id="syncText">${SYNC_TEXT[syncState]}</span></div></div></div>`;
+    }else{
+      top=`<div class="section"><h2>Compte</h2><p class="muted" style="margin-bottom:14px">Tu utilises ZenPanel sans compte : tes données restent sur cet appareil.</p><button class="btn" data-a="open-gate">Se connecter ou créer un compte</button></div>`;
+    }
+    return `<div class="acc">${top}
+      <div class="section"><h2>Ton prénom</h2><input id="nameInput" value="${esc(S.name)}" maxlength="30" aria-label="Prénom affiché"></div>
+      <div class="section"><h2>Sauvegarde</h2><p class="muted small" style="margin-bottom:12px">Télécharge une copie de tes données, ou importe un fichier de sauvegarde (il est ajouté à ce que tu as déjà).</p>
+        <div class="row"><button class="ghost" data-a="export">Exporter</button><button class="ghost" data-a="import">Importer</button></div></div>
+      ${user?`<div class="section"><button class="ghost" data-a="sign-out">Se déconnecter</button></div>`:''}
+    </div>`;
   }
 };
 
+/* ---------- Écran de connexion ---------- */
+function gate(){
+  return `<div class="gate"><div class="gbox">
+    <h1 class="wordmark">Zen<span>Panel</span></h1>
+    <p class="muted">Tes notes, tâches et idées, sur tous tes appareils.</p>
+    <button class="gbtn" data-a="auth-google"><span class="gl">G</span>Continuer avec Google</button>
+    <div class="sep"><span>ou avec ton e-mail</span></div>
+    <input id="authEmail" type="email" autocomplete="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail">
+    <input id="authPass" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+    <div class="row2"><button class="btn" data-a="auth-login">Se connecter</button><button class="btn sub" data-a="auth-create">Créer un compte</button></div>
+    <button class="link" data-a="auth-reset">Mot de passe oublié ?</button>
+    <p id="gateMsg" class="gmsg" role="alert"></p>
+    <button class="link" data-a="go-guest">Continuer sans compte</button>
+    <p class="muted small">Sans compte, tes données restent sur cet appareil.</p>
+  </div></div>`;
+}
+function gateMsg(t,ok){const m=$('#gateMsg');if(m){m.textContent=t;m.className='gmsg'+(ok?' ok':'')}}
+const AUTH_ERR={
+  'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.',
+  'auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).',
+  'auth/invalid-email':'Adresse e-mail invalide.','auth/popup-closed-by-user':'Connexion annulée.','auth/cancelled-popup-request':'Connexion annulée.',
+  'auth/popup-blocked':'Le navigateur a bloqué la fenêtre. Autorise les pop-ups puis réessaie.',
+  'auth/unauthorized-domain':"Ce site n'est pas autorisé dans Firebase (Authentication, Paramètres, Domaines autorisés).",
+  'auth/operation-not-allowed':"Ce mode de connexion n'est pas activé dans Firebase.",
+  'auth/network-request-failed':'Pas de connexion internet.','auth/too-many-requests':'Trop de tentatives. Réessaie plus tard.'
+};
+const authErr=e=>gateMsg(AUTH_ERR[e.code]||('Erreur : '+(e.code||e.message)));
+
 /* ---------- Rendu ---------- */
+const loading=()=>SYNC_ENABLED&&!authReady&&!fbFailed;
+const gated=()=>SYNC_ENABLED&&!!fb&&authReady&&!user&&!guest;
 function render(focus){
-  $('#view').innerHTML=`<header class="top"><h1>${TITLES[view]}</h1><button class="ghost" data-a="theme">${S.theme==='dark'?'Mode clair':'Mode sombre'}</button></header>`+views[view]();
   document.documentElement.dataset.theme=S.theme;
+  const l=loading(),g=gated();
+  document.body.classList.toggle('gated',l||g);
+  if(l){$('#view').innerHTML='<div class="gate"><p class="muted">Chargement…</p></div>';return}
+  if(g){$('#view').innerHTML=gate();return}
+  const initial=esc((user?.email||S.name||'?').charAt(0).toUpperCase());
+  $('#view').innerHTML=`<header class="top"><h1>${TITLES[view]}</h1><div class="tools">
+      <button class="iconbtn" data-a="theme" aria-label="Changer de thème">${S.theme==='dark'?SUN:MOON}</button>
+      <button class="avatar" data-a="go" data-view="account" aria-label="Compte et synchronisation">${initial}${SYNC_ENABLED&&!fbFailed?`<i class="dot ${syncCls[syncState]}"></i>`:''}</button>
+    </div></header>`+views[view]();
   document.querySelectorAll('.nav').forEach(n=>n.setAttribute('aria-current',n.dataset.view===view?'page':'false'));
   if(view==='notes')renderNoteList();
   if(focus)$(focus)?.focus();
 }
 function renderNoteList(){
   const q=($('#noteSearch')?.value||'').toLowerCase();
-  const list=[...S.notes]
-    .filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q))
-    .sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
+  const list=[...S.notes].filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q)).sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
   $('#noteList').innerHTML=list.length?list.map(n=>`<button class="nitem" data-a="open-note" data-id="${n.id}" aria-current="${n.id===openNote}">
-      <b>${n.pinned?'📌 ':''}${esc(n.title||'Sans titre')}</b>
+      <b>${n.pinned?'<i class="pindot"></i>':''}${esc(n.title||'Sans titre')}</b>
       <span>${new Date(n.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${esc((n.body||'Note vide').slice(0,60))}</span></button>`).join('')
     :`<p class="empty">${S.notes.length?'Aucune note trouvée.':'Aucune note. Crée la première avec « Nouvelle ».'}</p>`;
 }
+function refreshUI(){
+  const a=document.activeElement;
+  if(a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))pendingRender=true;else render();
+}
+setInterval(()=>{const c=$('#clock');if(c)c.textContent=timeNow()},15000);
 
-/* ---------- Actions ---------- */
+/* ---------- Actions de données ---------- */
 function addTask(){const i=$('#taskInput'),t=i.value.trim();if(!t)return;S.tasks.push({id:uid(),text:t,prio:$('#taskPrio').value,done:false,created:Date.now()});save();render('#taskInput')}
 function addVideo(){const i=$('#videoInput'),t=i.value.trim();if(!t)return;S.videos.push({id:uid(),title:t,status:'idee'});save();render('#videoInput')}
 function pushIdea(t){S.ideas.push({id:uid(),text:t,created:Date.now()});save()}
@@ -372,10 +538,15 @@ function addGoal(){
   if(!name||!(target>0)){($('#goalName').value.trim()?$('#goalTarget'):$('#goalName')).focus();return}
   S.goals.push({id:uid(),name,current,target});save();render('#goalName');
 }
+function exportData(){
+  const blob=new Blob([JSON.stringify(cloudData(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zenpanel-sauvegarde.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Sauvegarde téléchargée');
+}
 
 const A={
   go(b){view=b.dataset.view;if(view!=='notes')openNote=null;render()},
-  theme(){S.theme=S.theme==='dark'?'light':'dark';save();render()},
+  theme(){S.theme=S.theme==='dark'?'light':'dark';localSave();render()},
   'toggle-task'(b){const t=S.tasks.find(x=>x.id===b.dataset.id);t.done=!t.done;save();render()},
   'cycle-prio'(b){const t=S.tasks.find(x=>x.id===b.dataset.id),o=['haute','normale','basse'];t.prio=o[(o.indexOf(t.prio)+1)%3];save();render()},
   'del-task'(b){S.tasks=S.tasks.filter(x=>x.id!==b.dataset.id);save();render()},
@@ -396,13 +567,19 @@ const A={
   'del-note'(b){
     if(b.dataset.armed){S.notes=S.notes.filter(x=>x.id!==openNote);openNote=null;save();render()}
     else{b.dataset.armed=1;b.textContent='Confirmer la suppression';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Supprimer'}},3000)}
-  }
+  },
+  export:exportData,
+  import(){$('#importFile').click()},
+  'go-guest'(){guest=true;store.set(GUEST,'1');render()},
+  'open-gate'(){guest=false;store.set(GUEST,'');render()},
+  'auth-google':authGoogle,'auth-login':()=>authEmail(false),'auth-create':()=>authEmail(true),'auth-reset':authReset,
+  'sign-out':doSignOut
 };
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
-  const f={taskInput:addTask,videoInput:addVideo,ideaInput:addIdea,quickIdea:addQuick,linkUrl:addLink,goalCurrent:addGoal,goalTarget:addGoal}[e.target.id];
+  const f={taskInput:addTask,videoInput:addVideo,ideaInput:addIdea,quickIdea:addQuick,linkUrl:addLink,goalCurrent:addGoal,goalTarget:addGoal,authPass:()=>authEmail(false)}[e.target.id];
   if(f){e.preventDefault();f()}
 });
 document.addEventListener('input',e=>{
@@ -411,14 +588,120 @@ document.addEventListener('input',e=>{
     const n=S.notes.find(x=>x.id===openNote);if(!n)return;
     n[id==='noteTitle'?'title':'body']=e.target.value;n.updated=Date.now();save();renderNoteList();
   }else if(id==='noteSearch')renderNoteList();
+  else if(id==='nameInput'){S.name=e.target.value.trim()||'Enzo';save()}
 });
 document.addEventListener('change',e=>{
   if(e.target.classList.contains('goal-current')){
     const g=S.goals.find(x=>x.id===e.target.dataset.id);g.current=Math.max(0,Number(e.target.value)||0);save();render();
   }
 });
+document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>render(),60)}});
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(typeof d!=='object'||!d)throw 0;
+    S={...S,...mergeData(d,cloudData()),theme:S.theme};save();render();toast('Sauvegarde importée');
+  }catch(err){toast('Fichier invalide')}
+});
 
+/* =====================================================================
+   COMPTE ET SYNCHRONISATION (Firebase : Auth + Firestore)
+   Un seul document par personne : users/{uid}
+   ===================================================================== */
+let fb=null,user=null,authReady=false,fbFailed=false,guest=store.get(GUEST)==='1';
+let syncState='local',unsub=null,firstSnap=true,pushT=null;
+const mine=new Set();
+const syncCls={local:'s-local',connecting:'s-save',saving:'s-save',synced:'s-ok',offline:'s-bad',error:'s-bad'};
+const SYNC_TEXT={local:'Données sur cet appareil',connecting:'Connexion…',saving:'Enregistrement…',synced:'Synchronisé',offline:'Hors connexion',error:'Erreur de synchronisation'};
+function setSync(s){
+  syncState=s;
+  const d=$('.top .dot');if(d)d.className='dot '+syncCls[s];
+  const sd=$('.acc .dot');if(sd)sd.className='dot '+syncCls[s];
+  const t=$('#syncText');if(t)t.textContent=SYNC_TEXT[s];
+}
+async function initFirebase(){
+  if(!SYNC_ENABLED)return;
+  try{
+    const V='10.14.1',B=`https://www.gstatic.com/firebasejs/${V}/`;
+    const [app,auth,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const a=app.initializeApp(FIREBASE_CONFIG);
+    fb={auth:auth.getAuth(a),db:fs.getFirestore(a),m:{...auth,...fs}};
+    fb.m.onAuthStateChanged(fb.auth,onUser);
+  }catch(e){console.error(e);fbFailed=true;render()}
+}
+function onUser(u){
+  authReady=true;
+  if(u){user=u;guest=false;store.set(GUEST,'');startSync()}
+  else{stopSync();user=null}
+  render();
+}
+function startSync(){
+  firstSnap=true;setSync('connecting');
+  unsub=fb.m.onSnapshot(fb.m.doc(fb.db,'users',user.uid),onSnap,e=>{console.error(e);setSync('error')});
+}
+function stopSync(){if(unsub){unsub();unsub=null}clearTimeout(pushT);setSync('local')}
+function onSnap(snap){
+  if(snap.metadata.hasPendingWrites)return;
+  const d=snap.exists()?snap.data():null;
+  if(firstSnap){
+    firstSnap=false;
+    if(!d){push();return}
+    const cloud=safeParse(d.data);
+    if(meta.dirty&&meta.rev===d.rev){push();return}
+    if(meta.rev===undefined||meta.dirty){
+      S={...S,...mergeData(cloud,cloudData()),theme:S.theme};localSave();refreshUI();push();return;
+    }
+    applyRemote(cloud,d.rev);return;
+  }
+  if(!d||mine.has(d.rev))return;
+  applyRemote(safeParse(d.data),d.rev);
+}
+function applyRemote(cloud,rev){
+  S={...structuredClone(defaults),...cloud,theme:S.theme};
+  localSave();meta={rev,dirty:false};saveMeta();setSync('synced');refreshUI();
+}
+function schedulePush(){
+  if(!fb||!user)return;
+  clearTimeout(pushT);setSync('saving');pushT=setTimeout(push,900);
+}
+async function push(){
+  clearTimeout(pushT);
+  if(!fb||!user)return;
+  if(!navigator.onLine){setSync('offline');return}
+  const rev=uid();mine.add(rev);
+  try{
+    await fb.m.setDoc(fb.m.doc(fb.db,'users',user.uid),{data:JSON.stringify(cloudData()),rev,updatedAt:Date.now()});
+    meta={rev,dirty:false};saveMeta();setSync('synced');
+  }catch(e){console.error(e);setSync('error')}
+}
+async function authGoogle(){
+  try{await fb.m.signInWithPopup(fb.auth,new fb.m.GoogleAuthProvider())}catch(e){authErr(e)}
+}
+async function authEmail(create){
+  const em=($('#authEmail')?.value||'').trim(),pw=$('#authPass')?.value||'';
+  if(!em||!pw){gateMsg('Entre ton e-mail et ton mot de passe.');return}
+  try{create?await fb.m.createUserWithEmailAndPassword(fb.auth,em,pw):await fb.m.signInWithEmailAndPassword(fb.auth,em,pw)}catch(e){authErr(e)}
+}
+async function authReset(){
+  const em=($('#authEmail')?.value||'').trim();
+  if(!em){gateMsg("Entre ton e-mail, puis clique sur « Mot de passe oublié ».");return}
+  try{await fb.m.sendPasswordResetEmail(fb.auth,em);gateMsg('E-mail de réinitialisation envoyé.',true)}catch(e){authErr(e)}
+}
+async function doSignOut(){
+  await push();
+  const unsynced=meta.dirty;
+  stopSync();
+  try{await fb.m.signOut(fb.auth)}catch(e){console.error(e)}
+  if(!unsynced){S={...structuredClone(defaults),theme:S.theme};localSave();meta={};saveMeta()}
+  view='home';openNote=null;render();
+}
+addEventListener('offline',()=>{if(user)setSync('offline')});
+addEventListener('online',()=>{if(user){meta.dirty?push():setSync('synced')}});
+
+/* ---------- Démarrage ---------- */
 render();
+initFirebase();
 </script>
 </body>
 </html>
