@@ -1277,6 +1277,15 @@ button.person:hover{filter:brightness(1.15)}
 .cform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
 .cform textarea{flex:1;resize:none;max-height:120px;border-radius:22px;padding:11px 15px;line-height:1.35}
 @media (max-width:760px){.chat{height:calc(100vh - 215px);height:calc(100dvh - 215px)}.bub{max-width:88%}}
+.cform .iconbtn{width:44px;height:44px;flex:none}
+.share{margin:2px 0 4px;padding:11px 13px;border-radius:16px;background:rgba(127,150,255,.16);border:1px solid var(--gb,var(--line));text-align:left;min-width:190px}
+.bub.me .share{background:rgba(0,10,90,.25);border-color:rgba(255,255,255,.28)}
+.sk{font-size:11px;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:3px}
+.st{font-weight:650;overflow-wrap:anywhere}
+.sb{font-size:14px;opacity:.88;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.share .bar{margin-top:8px}
+.share .ghost{margin:8px 6px 0 0;padding:6px 12px;font-size:13px}
+.bub.me .share .ghost{color:#fff}
 `;
 document.head.appendChild(st);
 
@@ -1296,7 +1305,9 @@ TITLES.messages='Messages';
 
 /* ---------- État ---------- */
 const ct={profile:null,loaded:false,err:'',incoming:[],outgoing:[],friends:[],names:{},unsubs:[]};
-const mg={convs:[],loaded:false,err:'',open:null,seen:false,mode:'list',msgs:[],sel:new Set(),gname:'',draft:{},unsubs:[],unsubMsgs:null};
+const mg={convs:[],loaded:false,err:'',open:null,seen:false,mode:'list',msgs:[],sel:new Set(),gname:'',draft:{},unsubs:[],unsubMsgs:null,shareTab:'note',expanded:new Set()};
+const ADDED_KEY='zenpanel-added';
+const added=new Set((()=>{try{return JSON.parse(store.get(ADDED_KEY)||'[]')}catch(e){return[]}})());
 let ctRename=false,ctBusy=false,mgBusy=false;
 
 const unread=c=>!!user&&!!c.lastFrom&&c.lastFrom!==user.uid&&(c.lastAt||0)>((c.reads||{})[user.uid]||0);
@@ -1396,7 +1407,7 @@ function stopMessages(){
   mg.unsubs.forEach(u=>{try{u()}catch(e){}});
   mg.unsubs=[];
   stopMsgSub();
-  mg.convs=[];mg.loaded=false;mg.err='';mg.open=null;mg.seen=false;mg.mode='list';mg.msgs=[];mg.sel=new Set();mg.gname='';mg.draft={};
+  mg.convs=[];mg.loaded=false;mg.err='';mg.open=null;mg.seen=false;mg.mode='list';mg.msgs=[];mg.sel=new Set();mg.gname='';mg.draft={};mg.shareTab='note';mg.expanded=new Set();
   badges();
 }
 function stopMsgSub(){if(mg.unsubMsgs){try{mg.unsubMsgs()}catch(e){}mg.unsubMsgs=null}}
@@ -1550,6 +1561,26 @@ async function sendMsg(){
     m.updateDoc(cref(c.id),{lastText:t.slice(0,80),lastAt:at,lastFrom:user.uid,['reads.'+user.uid]:at})
   ]).catch(e=>{console.error(e);toast('Message non envoyé')});
 }
+function sendShare(kind,id){
+  const c=curConv();if(!c)return;
+  let item,label;
+  if(kind==='note'){
+    const n=S.notes.find(x=>x.id===id);if(!n)return;
+    item={title:String(n.title||'Sans titre').slice(0,200),body:String(n.body||'').slice(0,4000)};label='Note : '+item.title;
+  }else if(kind==='video'){
+    const v=S.videos.find(x=>x.id===id);if(!v)return;
+    item={title:String(v.title).slice(0,200),status:v.status};label='Vidéo : '+item.title;
+  }else if(kind==='goal'){
+    const g=S.goals.find(x=>x.id===id);if(!g)return;
+    item={name:String(g.name).slice(0,100),current:Number(g.current)||0,target:Number(g.target)||0};label='Objectif : '+item.name;
+  }else return;
+  const m=fb.m,at=Date.now();
+  Promise.all([
+    m.addDoc(m.collection(fb.db,'conversations',c.id,'messages'),{from:user.uid,text:label.slice(0,200),at,share:{kind,item}}),
+    m.updateDoc(cref(c.id),{lastText:label.slice(0,80),lastAt:at,lastFrom:user.uid,['reads.'+user.uid]:at})
+  ]).catch(e=>{console.error(e);toast('Partage non envoyé')});
+  mg.mode='chat';render();toast('Envoyé');
+}
 async function purge(id){
   const m=fb.m,col=m.collection(fb.db,'conversations',id,'messages');
   for(let i=0;i<50;i++){
@@ -1596,6 +1627,31 @@ function convRow(c){
   const last=c.lastText?((c.lastFrom===user.uid?'Toi : ':(c.isGroup?pseudoOf(c.lastFrom)+' : ':''))+c.lastText):'Aucun message';
   return `<button class="person conv ${un?'unread':''}" data-a="mg-open" data-id="${esc(c.id)}" style="--h:${hue(t)}"><span class="pav ${c.isGroup?'grp':''}">${esc(t.charAt(0).toUpperCase())}</span><div class="pn"><b>${esc(t)}</b><span class="muted small">${esc(last)}</span></div><span class="ctime">${c.lastText?esc(shortTime(c.lastAt)):''}</span>${un?'<i class="udot"></i>':''}</button>`;
 }
+const KIND_LABEL={note:'Note',video:'Vidéo',goal:'Objectif'};
+const KIND_ADD={note:'mes notes',video:'mon planning',goal:'mes objectifs'};
+function shareHtml(x,me){
+  const s=x.share;
+  if(!s||typeof s.item!=='object'||!s.item||!KIND_LABEL[s.kind])return esc(x.text||'');
+  const it=s.item,k=s.kind;
+  let title='',body='',extra='',toggle='';
+  if(k==='note'){
+    title=it.title||'Sans titre';
+    const full=String(it.body||''),open=mg.expanded.has(x.id),long=full.length>160;
+    body=open||!long?full:full.slice(0,160)+'…';
+    if(long)toggle=`<button class="ghost" data-a="mg-toggle" data-id="${esc(x.id)}">${open?'Réduire':'Tout voir'}</button>`;
+  }else if(k==='video'){
+    title=it.title||'Vidéo';
+    body='Statut : '+((STATUTS.find(v=>v[0]===it.status)||[])[1]||'Idée');
+  }else{
+    const t=Number(it.target)||0,c=Number(it.current)||0,p=t>0?Math.min(100,Math.round(c/t*100)):0;
+    title=it.name||'Objectif';
+    body=fmt(c)+' / '+fmt(t)+' · '+p+' %';
+    extra=`<div class="bar ${p>=100?'done':''}"><div style="width:${p}%"></div></div>`;
+  }
+  let act='';
+  if(!me){act=added.has(x.id)?'<span class="muted small" style="display:block;margin-top:8px">Ajouté à ton panel</span>':`<button class="ghost" data-a="mg-add-share" data-id="${esc(x.id)}">Ajouter à ${KIND_ADD[k]}</button>`}
+  return `<div class="share"><div class="sk">${KIND_LABEL[k]}</div><div class="st">${esc(title)}</div><div class="sb">${esc(body)}</div>${extra}${toggle}${act}</div>`;
+}
 function msgsHtml(){
   const c=curConv();if(!c)return '';
   if(!mg.msgs.length)return `<p class="empty" style="margin:auto;text-align:center">Aucun message. Dis bonjour !</p>`;
@@ -1604,7 +1660,7 @@ function msgsHtml(){
     const d=new Date(x.at),k=ymd(d);
     if(k!==day){day=k;prev='';out+=`<div class="dsep">${esc(dayLabel(d))}</div>`}
     const me=x.from===user.uid;
-    out+=`<div class="bub ${me?'me':'other'}">${c.isGroup&&!me&&prev!==x.from?`<div class="bwho">${esc(pseudoOf(x.from))}</div>`:''}${esc(x.text)}<div class="bmeta">${hm(d)}</div></div>`;
+    out+=`<div class="bub ${me?'me':'other'}">${c.isGroup&&!me&&prev!==x.from?`<div class="bwho">${esc(pseudoOf(x.from))}</div>`:''}${x.share?shareHtml(x,me):esc(x.text)}<div class="bmeta">${hm(d)}</div></div>`;
     prev=x.from;
   }
   return out;
@@ -1617,7 +1673,7 @@ function chatView(c){
       <button class="ghost" data-a="mg-info">${c.isGroup?'Groupe':'Infos'}</button>
     </div>
     <div class="cmsgs" id="chatMsgs">${msgsHtml()}</div>
-    <div class="cform"><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Écris un message" aria-label="Message">${esc(mg.draft[c.id]||'')}</textarea><button class="btn" data-a="mg-send">Envoyer</button></div>
+    <div class="cform"><button class="iconbtn" data-a="mg-share" aria-label="Partager une note, une vidéo ou un objectif"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Écris un message" aria-label="Message">${esc(mg.draft[c.id]||'')}</textarea><button class="btn" data-a="mg-send">Envoyer</button></div>
   </section>`;
 }
 function newView(){
@@ -1646,6 +1702,19 @@ function infoView(c){
     </div>
     ${!grp?'<p class="muted small">La suppression efface la conversation pour vous deux.</p>':''}</section>`;
 }
+function shareView(c){
+  const tabs=[['note','Notes'],['video','Vidéos'],['goal','Objectifs']],tab=mg.shareTab;
+  const row=(kind,id,title,sub)=>`<button class="person conv" data-a="mg-share-send" data-kind="${kind}" data-id="${esc(id)}"><div class="pn"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></div><span class="btn" style="padding:7px 14px;font-size:14px">Envoyer</span></button>`;
+  let list='';
+  if(tab==='note')list=S.notes.map(n=>row('note',n.id,n.title||'Sans titre',(n.body||'Note vide').slice(0,60))).join('');
+  else if(tab==='video')list=S.videos.map(v=>row('video',v.id,v.title,(STATUTS.find(s=>s[0]===v.status)||[])[1]||'')).join('');
+  else list=S.goals.map(g=>row('goal',g.id,g.name,fmt(g.current)+' / '+fmt(g.target))).join('');
+  const empty={note:'Aucune note à partager.',video:'Aucune vidéo dans ton planning.',goal:'Aucun objectif à partager.'}[tab];
+  return `<section class="card"><div class="ghead"><h2>Partager dans « ${esc(convTitle(c))} »</h2><button class="ghost" data-a="mg-share-back">Retour</button></div>
+    <p class="muted small" style="margin-bottom:12px">Le contenu est envoyé en copie : les autres peuvent l'ajouter à leur panel.</p>
+    <div class="row">${tabs.map(([k,l])=>`<button class="${tab===k?'btn':'btn sub'}" data-a="mg-share-tab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${list||`<p class="empty">${empty}</p>`}</section>`;
+}
 views.messages=function(){
   if(!SYNC_ENABLED||fbFailed)return `<p class="empty">La messagerie demande un compte : configure Firebase et connecte-toi.</p>`;
   if(!user)return `<section class="card"><h2>Messages</h2><p class="muted" style="margin-bottom:14px">Connecte-toi pour discuter avec tes contacts.</p><button class="btn" data-a="open-gate">Se connecter</button></section>`;
@@ -1655,6 +1724,7 @@ views.messages=function(){
   if(mg.mode==='new')return newView();
   const c=curConv();
   if(mg.mode==='info'&&c)return infoView(c);
+  if(mg.mode==='share'&&c)return shareView(c);
   if(mg.mode==='chat'){return c?chatView(c):`<p class="empty">Chargement…</p>`}
   return `<div class="row"><button class="btn" data-a="mg-new">Nouvelle conversation</button></div>
     ${mg.convs.length?mg.convs.map(convRow).join(''):`<p class="empty">Aucune conversation. Crée-en une avec un ou plusieurs contacts.</p>`}`;
@@ -1691,6 +1761,21 @@ Object.assign(A,{
   },
   'mg-create':createConv,
   'mg-send':sendMsg,
+  'mg-share'(){mg.mode='share';render()},
+  'mg-share-back'(){mg.mode='chat';render()},
+  'mg-share-tab'(b){mg.shareTab=b.dataset.tab;render()},
+  'mg-share-send'(b){sendShare(b.dataset.kind,b.dataset.id)},
+  'mg-toggle'(b){const id=b.dataset.id;if(mg.expanded.has(id))mg.expanded.delete(id);else mg.expanded.add(id);msgUpdate()},
+  'mg-add-share'(b){
+    const x=mg.msgs.find(q=>q.id===b.dataset.id);if(!x||!x.share||!x.share.item)return;
+    const it=x.share.item,k=x.share.kind;
+    if(k==='note')S.notes.push({id:uid(),title:String(it.title||'Sans titre').slice(0,200),body:String(it.body||'').slice(0,4000),pinned:false,updated:Date.now()});
+    else if(k==='video')S.videos.push({id:uid(),title:String(it.title||'Vidéo').slice(0,200),status:STATUTS.some(v=>v[0]===it.status)?it.status:'idee'});
+    else if(k==='goal'){const t=Number(it.target)||0;if(!(t>0))return;S.goals.push({id:uid(),name:String(it.name||'Objectif').slice(0,100),current:Math.max(0,Number(it.current)||0),target:t})}
+    else return;
+    added.add(x.id);store.set(ADDED_KEY,JSON.stringify([...added].slice(-500)));
+    save();msgUpdate();toast('Ajouté à ton panel');
+  },
   'mg-info'(){mg.mode='info';render()},
   'mg-info-back'(){mg.mode='chat';render()},
   'mg-rename'(){
