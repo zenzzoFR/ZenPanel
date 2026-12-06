@@ -225,7 +225,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <script>
 /* =====================================================================
    CONFIGURATION FIREBASE (pour le compte et la synchronisation)
-   Colle ici la configuration de ton projet Firebase.
    Ces valeurs ne sont pas secrètes : la sécurité vient des règles Firestore.
    Si apiKey est vide, le panel fonctionne sans compte (données locales).
    ===================================================================== */
@@ -235,6 +234,7 @@ const FIREBASE_CONFIG={
   projectId:"zenpanel-7506a",
   appId:"1:491649968196:web:5f2cc92f3fa18246a0f411"
 };
+const SYNC_ENABLED=!!FIREBASE_CONFIG.apiKey;
 
 /* ---------- Stockage local (repli en mémoire si bloqué) ---------- */
 const store=(()=>{const mem={};return{
@@ -621,6 +621,8 @@ function setSync(s){
 }
 async function initFirebase(){
   if(!SYNC_ENABLED)return;
+  /* Filet de sécurité : si Firebase ne répond pas en 8 secondes, le panel s'ouvre quand même en local */
+  setTimeout(()=>{if(!authReady&&!fbFailed){fbFailed=true;render()}},8000);
   try{
     const V='10.14.1',B=`https://www.gstatic.com/firebasejs/${V}/`;
     const [app,auth,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
