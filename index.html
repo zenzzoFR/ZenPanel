@@ -1220,13 +1220,15 @@ setTimeout(()=>ytRefresh(),2500);
 </script>
 <script>
 /* =====================================================================
-   ZenPanel : fonctions sociales (étape 1 : contacts)
+   ZenPanel : fonctions sociales (étape 1 : contacts + messagerie + groupes)
 
    Données Firestore utilisées :
-   - handles/{pseudo#1234}   : annuaire code -> uid (lecture à l'unité seulement)
-   - profiles/{uid}          : pseudo + code de la personne
-   - requests/{from_to}      : demandes de contact en attente
-   - friends/{uidA_uidB}     : contacts acceptés (2 membres)
+   - handles/{pseudo#1234}             : annuaire code -> uid
+   - profiles/{uid}                    : pseudo + code de la personne
+   - requests/{from_to}                : demandes de contact en attente
+   - friends/{uidA_uidB}               : contacts acceptés
+   - conversations/{id}                : membres, nom, créateur, dernier message, lectures
+   - conversations/{id}/messages/{id}  : messages (from, text, at)
    ===================================================================== */
 (function(){
 'use strict';
@@ -1240,6 +1242,7 @@ st.textContent=`
 .card{border-radius:var(--r-lg,26px);padding:20px;margin-bottom:14px;background:var(--gfill,var(--surface));border:1px solid var(--gb,var(--line));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--gshadow,none)}
 .person{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-md,16px);margin-bottom:10px;background:var(--gfill2,var(--surface));border:1px solid var(--gb,var(--line));-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:var(--gshadow2,none)}
 .pav{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;background:hsl(var(--h,220) 60% 48%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 4px 12px rgba(0,0,0,.25)}
+.pav.grp{border-radius:15px}
 .pn{flex:1;min-width:0}
 .pn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pact{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -1247,27 +1250,84 @@ st.textContent=`
 .mycode b{font-size:26px;letter-spacing:-.02em;font-weight:700;overflow-wrap:anywhere}
 .ctitle{font-size:15px;font-weight:600;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
 .ctitle span{font-weight:400;color:var(--muted)}
+
+/* Messagerie */
+button.person{width:100%;text-align:left;cursor:pointer;color:var(--text)}
+button.person:hover{filter:brightness(1.15)}
+.conv .pn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv.unread .pn span{color:var(--text)}
+.ctime{font-size:12px;color:var(--muted);flex:none}
+.udot{width:10px;height:10px;border-radius:50%;background:#7fa6ff;box-shadow:0 0 10px #7fa6ff;flex:none}
+.pk{width:24px;height:24px;border-radius:9px;border:2px solid rgba(255,255,255,.45);flex:none;position:relative}
+[data-theme="light"] .pk{border-color:rgba(40,60,140,.4)}
+.pick.on .pk{background:linear-gradient(180deg,#5f90ff,#2347e8);border-color:rgba(255,255,255,.4);box-shadow:0 0 14px var(--glow)}
+.pick.on .pk::after{content:"";position:absolute;left:6px;top:1px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:340px;border-radius:var(--r-lg,26px);overflow:hidden;background:var(--gfill,var(--surface));border:1px solid var(--gb,var(--line));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--gshadow,none)}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chead .iconbtn{width:40px;height:40px}
+.chead .pn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.bub{max-width:80%;padding:9px 13px;border-radius:20px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4}
+.bub.me{align-self:flex-end;color:#fff;background:linear-gradient(180deg,#5f90ff,#2b59ff);border-bottom-right-radius:7px;box-shadow:0 0 16px var(--glow),inset 0 1px 0 rgba(255,255,255,.4)}
+.bub.other{align-self:flex-start;background:var(--gfill2,var(--surface));border:1px solid var(--gb,var(--line));border-bottom-left-radius:7px}
+.bwho{font-size:12px;font-weight:600;color:#8fb0ff;margin-bottom:2px}
+[data-theme="light"] .bwho{color:var(--accent)}
+.bmeta{font-size:11px;opacity:.65;margin-top:2px;white-space:normal;text-align:right}
+.dsep{align-self:center;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.cform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
+.cform textarea{flex:1;resize:none;max-height:120px;border-radius:22px;padding:11px 15px;line-height:1.35}
+@media (max-width:760px){.chat{height:calc(100vh - 215px);height:calc(100dvh - 215px)}.bub{max-width:88%}}
 `;
 document.head.appendChild(st);
 
-/* ---------- Onglet dans la navigation ---------- */
+/* ---------- Onglets dans la navigation ---------- */
 const side=document.querySelector('.side');
 const anchor=side.querySelector('[data-view="calendar"]')||side.querySelector('[data-view="home"]');
 const btn=document.createElement('button');
 btn.className='nav';btn.dataset.a='go';btn.dataset.view='contacts';
 btn.innerHTML='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.9.7 3.2 2.5 3.5 5.2"/></svg>Contacts<span class="badge" id="ctBadge" hidden></span>';
 anchor.after(btn);
+const mbtn=document.createElement('button');
+mbtn.className='nav';mbtn.dataset.a='go';mbtn.dataset.view='messages';
+mbtn.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Messages<span class="badge" id="mgBadge" hidden></span>';
+btn.after(mbtn);
 TITLES.contacts='Contacts';
+TITLES.messages='Messages';
 
 /* ---------- État ---------- */
 const ct={profile:null,loaded:false,err:'',incoming:[],outgoing:[],friends:[],names:{},unsubs:[]};
-let ctRename=false,ctBusy=false;
+const mg={convs:[],loaded:false,err:'',open:null,seen:false,mode:'list',msgs:[],sel:new Set(),gname:'',draft:{},unsubs:[],unsubMsgs:null};
+let ctRename=false,ctBusy=false,mgBusy=false;
 
-function badge(){
-  const b=document.getElementById('ctBadge');if(!b)return;
-  const n=ct.incoming.length;b.hidden=!n;b.textContent=n>9?'9+':String(n);
+const unread=c=>!!user&&!!c.lastFrom&&c.lastFrom!==user.uid&&(c.lastAt||0)>((c.reads||{})[user.uid]||0);
+const curConv=()=>mg.convs.find(c=>c.id===mg.open)||null;
+const pseudoOf=u=>(user&&u===user.uid)?'Toi':((ct.names[u]||{}).pseudo||'…');
+function convTitle(c){
+  if(c.isGroup)return c.name||'Groupe';
+  const o=(c.members||[]).find(x=>x!==user.uid);
+  return o?pseudoOf(o):'Conversation';
 }
-function ui(){badge();if(view==='contacts')refreshUI()}
+const hm=d=>pad2(d.getHours())+':'+pad2(d.getMinutes());
+function shortTime(ts){const d=new Date(ts);return ymd(d)===ymd(new Date())?hm(d):d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}
+function dayLabel(d){
+  const n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+  if(ymd(d)===ymd(n))return "Aujourd'hui";
+  if(ymd(d)===ymd(y))return 'Hier';
+  return cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+}
+function autosize(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'}
+
+function badges(){
+  const b=document.getElementById('ctBadge');
+  if(b){const n=ct.incoming.length;b.hidden=!n;b.textContent=n>9?'9+':String(n)}
+  const g=document.getElementById('mgBadge');
+  if(g){const n=mg.convs.filter(unread).length;g.hidden=!n;g.textContent=n>9?'9+':String(n)}
+}
+function ui(){
+  badges();
+  if(view==='contacts')refreshUI();
+  else if(view==='messages')msgUpdate();
+}
 
 async function names(uids){
   const need=[...new Set(uids)].filter(u=>u&&!ct.names[u]);
@@ -1279,7 +1339,7 @@ async function names(uids){
   ui();
 }
 
-/* ---------- Écoute en direct ---------- */
+/* ---------- Écoute en direct : contacts ---------- */
 function startContacts(){
   stopContacts();
   if(!fb||!user)return;
@@ -1305,7 +1365,70 @@ function startContacts(){
 function stopContacts(){
   ct.unsubs.forEach(u=>{try{u()}catch(e){}});
   ct.unsubs=[];ct.profile=null;ct.loaded=false;ct.err='';ct.incoming=[];ct.outgoing=[];ct.friends=[];ct.names={};
-  ctRename=false;badge();
+  ctRename=false;badges();
+}
+
+/* ---------- Écoute en direct : messagerie ---------- */
+function startMessages(){
+  stopMessages();
+  if(!fb||!user)return;
+  const m=fb.m;
+  mg.unsubs=[
+    m.onSnapshot(m.query(m.collection(fb.db,'conversations'),m.where('members','array-contains',user.uid)),s=>{
+      mg.convs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+      mg.loaded=true;mg.err='';
+      names(mg.convs.flatMap(c=>c.members||[]));
+      if(mg.open){
+        if(curConv())mg.seen=true;
+        else if(mg.seen)closeChat(true);
+      }
+      markRead();ui();
+    },e=>{
+      console.error(e);
+      mg.err=e.code==='permission-denied'
+        ?"Les règles Firestore ne sont pas à jour. Colle les nouvelles règles dans Firebase (Firestore, onglet Règles) puis clique sur Publier."
+        :'Impossible de charger les messages.';
+      mg.loaded=true;ui();
+    })
+  ];
+}
+function stopMessages(){
+  mg.unsubs.forEach(u=>{try{u()}catch(e){}});
+  mg.unsubs=[];
+  stopMsgSub();
+  mg.convs=[];mg.loaded=false;mg.err='';mg.open=null;mg.seen=false;mg.mode='list';mg.msgs=[];mg.sel=new Set();mg.gname='';mg.draft={};
+  badges();
+}
+function stopMsgSub(){if(mg.unsubMsgs){try{mg.unsubMsgs()}catch(e){}mg.unsubMsgs=null}}
+function subMsgs(cid){
+  stopMsgSub();
+  const m=fb.m;
+  mg.msgs=[];
+  mg.unsubMsgs=m.onSnapshot(m.query(m.collection(fb.db,'conversations',cid,'messages'),m.orderBy('at','desc'),m.limit(100)),s=>{
+    mg.msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();
+    markRead();msgUpdate();
+  },e=>{console.error(e)});
+}
+function markRead(){
+  const c=curConv();
+  if(!c||view!=='messages'||mg.mode!=='chat'||document.hidden||!unread(c))return;
+  fb.m.updateDoc(fb.m.doc(fb.db,'conversations',c.id),{['reads.'+user.uid]:Math.max(Date.now(),c.lastAt||0)}).catch(e=>console.error(e));
+}
+document.addEventListener('visibilitychange',markRead);
+
+/* Met à jour l'écran des messages sans le reconstruire quand une discussion est ouverte (garde le clavier et le brouillon) */
+function msgUpdate(){
+  badges();
+  if(view!=='messages')return;
+  const box=document.getElementById('chatMsgs');
+  if(mg.mode==='chat'&&box){
+    const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    const last=mg.msgs[mg.msgs.length-1];
+    box.innerHTML=msgsHtml();
+    const t=document.getElementById('chatTitle'),c=curConv();
+    if(t&&c)t.textContent=convTitle(c);
+    if(near||(last&&last.from===user.uid))box.scrollTop=box.scrollHeight;
+  }else refreshUI();
 }
 
 /* ---------- Profil et code personnel ---------- */
@@ -1367,7 +1490,77 @@ async function deleteDocSafe(col,id,msg){
   catch(e){console.error(e);toast('Action impossible pour le moment')}
 }
 
-/* ---------- Vue ---------- */
+/* ---------- Conversations : actions ---------- */
+const cref=id=>fb.m.doc(fb.db,'conversations',id);
+async function run(p,msg){
+  try{await p;if(msg)toast(msg);return true}
+  catch(e){console.error(e);toast(e.code==='permission-denied'?'Action refusée (règles Firestore à mettre à jour ?)':'Action impossible pour le moment');return false}
+}
+function confirmBtn(b,fn){
+  if(b.dataset.armed){fn();return}
+  const old=b.textContent;b.dataset.armed=1;b.textContent='Confirmer';
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=old}},3000);
+}
+function openConv(id){
+  mg.open=id;mg.seen=!!curConv();mg.mode='chat';mg.msgs=[];
+  subMsgs(id);
+  render(matchMedia('(hover:hover) and (pointer:fine)').matches?'#chatInput':undefined);
+}
+function closeChat(silent){
+  stopMsgSub();
+  mg.open=null;mg.seen=false;mg.msgs=[];mg.mode='list';
+  if(!silent)render();
+}
+async function openDm(other){
+  if(mgBusy||!fb||!user||!mg.loaded)return;
+  const id='dm_'+[user.uid,other].sort().join('_');
+  if(mg.convs.some(c=>c.id===id)){view='messages';openConv(id);return}
+  mgBusy=true;
+  try{
+    const now=Date.now();
+    await fb.m.setDoc(cref(id),{members:[user.uid,other],creator:user.uid,isGroup:false,createdAt:now,lastText:'',lastAt:now,lastFrom:'',reads:{[user.uid]:now}});
+    view='messages';openConv(id);
+  }catch(e){console.error(e);toast(e.code==='permission-denied'?'Règles Firestore à mettre à jour':"Impossible d'ouvrir la discussion")}
+  mgBusy=false;
+}
+async function createConv(){
+  const sel=[...mg.sel];
+  if(!sel.length){toast('Choisis au moins un contact');return}
+  if(sel.length===1){mg.sel=new Set();mg.gname='';await openDm(sel[0]);return}
+  const name=mg.gname.trim().slice(0,40);
+  if(!name){toast('Donne un nom au groupe');return}
+  if(mgBusy)return;
+  mgBusy=true;
+  try{
+    const ref=fb.m.doc(fb.m.collection(fb.db,'conversations')),now=Date.now();
+    await fb.m.setDoc(ref,{members:[user.uid,...sel],creator:user.uid,isGroup:true,name,createdAt:now,lastText:'',lastAt:now,lastFrom:'',reads:{[user.uid]:now}});
+    mg.sel=new Set();mg.gname='';openConv(ref.id);
+  }catch(e){console.error(e);toast(e.code==='permission-denied'?'Règles Firestore à mettre à jour':'Impossible de créer le groupe')}
+  mgBusy=false;
+}
+async function sendMsg(){
+  const i=document.getElementById('chatInput'),c=curConv();
+  if(!i||!c)return;
+  const t=i.value.trim().slice(0,2000);
+  if(!t)return;
+  i.value='';delete mg.draft[c.id];autosize(i);i.focus();
+  const m=fb.m,at=Date.now();
+  Promise.all([
+    m.addDoc(m.collection(fb.db,'conversations',c.id,'messages'),{from:user.uid,text:t,at}),
+    m.updateDoc(cref(c.id),{lastText:t.slice(0,80),lastAt:at,lastFrom:user.uid,['reads.'+user.uid]:at})
+  ]).catch(e=>{console.error(e);toast('Message non envoyé')});
+}
+async function purge(id){
+  const m=fb.m,col=m.collection(fb.db,'conversations',id,'messages');
+  for(let i=0;i<50;i++){
+    const s=await m.getDocs(m.query(col,m.limit(100)));
+    if(s.empty)break;
+    await Promise.all(s.docs.map(d=>m.deleteDoc(d.ref)));
+  }
+  await m.deleteDoc(cref(id));
+}
+
+/* ---------- Vues ---------- */
 function person(u,sub,actions){
   const n=ct.names[u]||{pseudo:'…',handle:''};
   return `<li class="person" style="--h:${hue(n.pseudo)}"><span class="pav">${esc(n.pseudo.charAt(0).toUpperCase())}</span><div class="pn"><b>${esc(n.pseudo)}</b><span class="muted small">${esc(sub||n.handle)}</span></div><div class="pact">${actions}</div></li>`;
@@ -1387,7 +1580,7 @@ views.contacts=function(){
   if(!ct.profile||ctRename)return profileForm();
   const inc=ct.incoming.map(r=>person(r.from,'Veut t\'ajouter',`<button class="btn" data-a="ct-accept" data-id="${esc(r.id)}">Accepter</button><button class="ghost" data-a="ct-decline" data-id="${esc(r.id)}">Refuser</button>`)).join('');
   const out=ct.outgoing.map(r=>person(r.to,'En attente de réponse',`<button class="ghost" data-a="ct-cancel-req" data-id="${esc(r.id)}">Annuler</button>`)).join('');
-  const fr=ct.friends.map(f=>person(f.other,'',`<button class="ghost" data-a="ct-remove" data-id="${esc(f.id)}">Retirer</button>`)).join('');
+  const fr=ct.friends.map(f=>person(f.other,'',`<button class="btn" data-a="mg-dm" data-uid="${esc(f.other)}">Message</button><button class="ghost" data-a="ct-remove" data-id="${esc(f.id)}">Retirer</button>`)).join('');
   return `<section class="card"><p class="muted small">Ton code personnel</p>
       <div class="mycode"><b>${esc(ct.profile.handle)}</b><button class="ghost" data-a="ct-copy">Copier</button><button class="ghost" data-a="ct-rename">Changer de pseudo</button></div>
       <p class="muted small">Donne ce code à tes amis pour qu'ils t'envoient une demande.</p></section>
@@ -1396,6 +1589,75 @@ views.contacts=function(){
     ${ct.outgoing.length?`<p class="ctitle">Demandes envoyées <span>(${ct.outgoing.length})</span></p><ul>${out}</ul>`:''}
     <p class="ctitle">Mes contacts <span>(${ct.friends.length})</span></p>
     ${ct.friends.length?`<ul>${fr}</ul>`:`<p class="empty">Aucun contact pour l'instant. Envoie ta première demande avec le code d'un ami.</p>`}`;
+};
+
+function convRow(c){
+  const t=convTitle(c),un=unread(c);
+  const last=c.lastText?((c.lastFrom===user.uid?'Toi : ':(c.isGroup?pseudoOf(c.lastFrom)+' : ':''))+c.lastText):'Aucun message';
+  return `<button class="person conv ${un?'unread':''}" data-a="mg-open" data-id="${esc(c.id)}" style="--h:${hue(t)}"><span class="pav ${c.isGroup?'grp':''}">${esc(t.charAt(0).toUpperCase())}</span><div class="pn"><b>${esc(t)}</b><span class="muted small">${esc(last)}</span></div><span class="ctime">${c.lastText?esc(shortTime(c.lastAt)):''}</span>${un?'<i class="udot"></i>':''}</button>`;
+}
+function msgsHtml(){
+  const c=curConv();if(!c)return '';
+  if(!mg.msgs.length)return `<p class="empty" style="margin:auto;text-align:center">Aucun message. Dis bonjour !</p>`;
+  let day='',prev='',out='';
+  for(const x of mg.msgs){
+    const d=new Date(x.at),k=ymd(d);
+    if(k!==day){day=k;prev='';out+=`<div class="dsep">${esc(dayLabel(d))}</div>`}
+    const me=x.from===user.uid;
+    out+=`<div class="bub ${me?'me':'other'}">${c.isGroup&&!me&&prev!==x.from?`<div class="bwho">${esc(pseudoOf(x.from))}</div>`:''}${esc(x.text)}<div class="bmeta">${hm(d)}</div></div>`;
+    prev=x.from;
+  }
+  return out;
+}
+function chatView(c){
+  return `<section class="chat">
+    <div class="chead">
+      <button class="iconbtn" data-a="mg-back" aria-label="Retour aux conversations"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="pn"><b id="chatTitle">${esc(convTitle(c))}</b>${c.isGroup?`<span class="muted small">${c.members.length} membres</span>`:''}</div>
+      <button class="ghost" data-a="mg-info">${c.isGroup?'Groupe':'Infos'}</button>
+    </div>
+    <div class="cmsgs" id="chatMsgs">${msgsHtml()}</div>
+    <div class="cform"><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Écris un message" aria-label="Message">${esc(mg.draft[c.id]||'')}</textarea><button class="btn" data-a="mg-send">Envoyer</button></div>
+  </section>`;
+}
+function newView(){
+  const list=ct.friends.map(f=>{
+    const n=ct.names[f.other]||{pseudo:'…',handle:''},on=mg.sel.has(f.other);
+    return `<button class="person pick ${on?'on':''}" data-a="mg-pick" data-id="${esc(f.other)}" aria-pressed="${on}" style="--h:${hue(n.pseudo)}"><span class="pav">${esc(n.pseudo.charAt(0).toUpperCase())}</span><div class="pn"><b>${esc(n.pseudo)}</b><span class="muted small">${esc(n.handle)}</span></div><span class="pk"></span></button>`;
+  }).join('');
+  return `<section class="card"><div class="ghead"><h2>Nouvelle conversation</h2><button class="ghost" data-a="mg-new-cancel">Annuler</button></div>
+    <p class="muted small" style="margin-bottom:14px">Choisis un contact pour une discussion privée, ou plusieurs pour créer un groupe.</p>
+    ${list||`<p class="empty">Ajoute d'abord des contacts dans l'onglet Contacts.</p>`}
+    ${mg.sel.size>1?`<input id="grpName" maxlength="40" style="width:100%;margin:6px 0 12px" placeholder="Nom du groupe" value="${esc(mg.gname)}" aria-label="Nom du groupe">`:''}
+    ${mg.sel.size?`<button class="btn" data-a="mg-create">${mg.sel.size>1?'Créer le groupe':'Ouvrir la discussion'}</button>`:''}</section>`;
+}
+function infoView(c){
+  const me=user.uid,owner=c.creator===me,grp=!!c.isGroup;
+  const mem=c.members.map(u=>person(u,grp&&u===c.creator?'Créateur du groupe':'',grp&&owner&&u!==me?`<button class="ghost" data-a="mg-kick" data-id="${esc(u)}">Retirer</button>`:'')).join('');
+  const cand=(grp&&owner&&c.members.length<30)?ct.friends.filter(f=>!c.members.includes(f.other)):[];
+  const add=cand.map(f=>person(f.other,'',`<button class="btn" data-a="mg-add-member" data-id="${esc(f.other)}">Ajouter</button>`)).join('');
+  return `<section class="card"><div class="ghead"><h2>${esc(convTitle(c))}</h2><button class="ghost" data-a="mg-info-back">Retour</button></div>
+    ${grp&&owner?`<div class="row"><input class="grow" id="grpRename" maxlength="40" value="${esc(c.name||'')}" placeholder="Nom du groupe" aria-label="Nom du groupe"><button class="btn" data-a="mg-rename">Renommer</button></div>`:''}
+    <p class="ctitle" style="margin-top:6px">Membres <span>(${c.members.length})</span></p><ul>${mem}</ul>
+    ${add?`<p class="ctitle">Ajouter un contact</p><ul>${add}</ul>`:''}
+    <div class="row" style="margin-top:18px">
+      ${grp?`<button class="ghost" data-a="mg-leave">Quitter le groupe</button>`:''}
+      ${(owner||!grp)?`<button class="ghost" data-a="mg-delete">${grp?'Supprimer le groupe':'Supprimer la conversation'}</button>`:''}
+    </div>
+    ${!grp?'<p class="muted small">La suppression efface la conversation pour vous deux.</p>':''}</section>`;
+}
+views.messages=function(){
+  if(!SYNC_ENABLED||fbFailed)return `<p class="empty">La messagerie demande un compte : configure Firebase et connecte-toi.</p>`;
+  if(!user)return `<section class="card"><h2>Messages</h2><p class="muted" style="margin-bottom:14px">Connecte-toi pour discuter avec tes contacts.</p><button class="btn" data-a="open-gate">Se connecter</button></section>`;
+  if(mg.err)return `<section class="card"><h2>Messages indisponibles</h2><p class="err" role="alert">${esc(mg.err)}</p><button class="ghost" data-a="mg-retry">Réessayer</button></section>`;
+  if(!ct.loaded||!mg.loaded)return `<p class="empty">Chargement…</p>`;
+  if(!ct.profile)return `<section class="card"><h2>Crée d'abord ton profil</h2><p class="muted" style="margin-bottom:14px">Il te faut un pseudo pour discuter avec tes contacts.</p><button class="btn" data-a="go" data-view="contacts">Ouvrir Contacts</button></section>`;
+  if(mg.mode==='new')return newView();
+  const c=curConv();
+  if(mg.mode==='info'&&c)return infoView(c);
+  if(mg.mode==='chat'){return c?chatView(c):`<p class="empty">Chargement…</p>`}
+  return `<div class="row"><button class="btn" data-a="mg-new">Nouvelle conversation</button></div>
+    ${mg.convs.length?mg.convs.map(convRow).join(''):`<p class="empty">Aucune conversation. Crée-en une avec un ou plusieurs contacts.</p>`}`;
 };
 
 /* ---------- Actions ---------- */
@@ -1411,23 +1673,89 @@ Object.assign(A,{
   'ct-accept'(b){acceptRequest(b.dataset.id)},
   'ct-decline'(b){deleteDocSafe('requests',b.dataset.id,'Demande refusée')},
   'ct-cancel-req'(b){deleteDocSafe('requests',b.dataset.id,'Demande annulée')},
-  'ct-remove'(b){
-    if(b.dataset.armed){deleteDocSafe('friends',b.dataset.id,'Contact retiré')}
-    else{b.dataset.armed=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Retirer'}},3000)}
+  'ct-remove'(b){confirmBtn(b,()=>deleteDocSafe('friends',b.dataset.id,'Contact retiré'))},
+  'ct-retry'(){ct.err='';startContacts();render()},
+
+  'mg-retry'(){mg.err='';startMessages();render()},
+  'mg-dm'(b){openDm(b.dataset.uid)},
+  'mg-open'(b){openConv(b.dataset.id)},
+  'mg-back'(){closeChat()},
+  'mg-new'(){mg.mode='new';mg.sel=new Set();mg.gname='';render()},
+  'mg-new-cancel'(){mg.mode='list';render()},
+  'mg-pick'(b){
+    const id=b.dataset.id;
+    if(mg.sel.has(id))mg.sel.delete(id);
+    else if(mg.sel.size>=29){toast('29 contacts maximum par groupe');return}
+    else mg.sel.add(id);
+    render();
   },
-  'ct-retry'(){ct.err='';startContacts();render()}
+  'mg-create':createConv,
+  'mg-send':sendMsg,
+  'mg-info'(){mg.mode='info';render()},
+  'mg-info-back'(){mg.mode='chat';render()},
+  'mg-rename'(){
+    const c=curConv(),v=(document.getElementById('grpRename')?.value||'').trim().slice(0,40);
+    if(!c)return;if(!v){toast('Le nom ne peut pas être vide');return}
+    run(fb.m.updateDoc(cref(c.id),{name:v}),'Groupe renommé');
+  },
+  'mg-add-member'(b){
+    const c=curConv();if(!c)return;
+    if(c.members.length>=30){toast('30 membres maximum');return}
+    run(fb.m.updateDoc(cref(c.id),{members:fb.m.arrayUnion(b.dataset.id)}),'Membre ajouté');
+  },
+  'mg-kick'(b){
+    const c=curConv();if(!c)return;
+    confirmBtn(b,()=>run(fb.m.updateDoc(cref(c.id),{members:fb.m.arrayRemove(b.dataset.id)}),'Membre retiré'));
+  },
+  'mg-leave'(b){
+    const c=curConv();if(!c)return;
+    confirmBtn(b,async()=>{
+      const id=c.id,payload={members:fb.m.arrayRemove(user.uid)};
+      if(c.creator===user.uid)payload.creator=c.members.find(x=>x!==user.uid);
+      closeChat();
+      if(c.members.length<=1)await run(purge(id),'Groupe supprimé');
+      else await run(fb.m.updateDoc(cref(id),payload),'Tu as quitté le groupe');
+    });
+  },
+  'mg-delete'(b){
+    const c=curConv();if(!c)return;
+    confirmBtn(b,async()=>{const id=c.id;closeChat();await run(purge(id),'Conversation supprimée')});
+  }
 });
+
+/* Entrée = envoyer (sur ordinateur) ; sur téléphone Entrée fait un retour à la ligne */
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing||e.shiftKey)return;
   if(e.target.id==='ctAdd'){e.preventDefault();sendRequest()}
   else if(e.target.id==='ctPseudo'){e.preventDefault();saveProfile()}
+  else if(e.target.id==='chatInput'&&matchMedia('(hover:hover) and (pointer:fine)').matches){e.preventDefault();sendMsg()}
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='chatInput'){if(mg.open)mg.draft[mg.open]=e.target.value;autosize(e.target)}
+  else if(id==='grpName')mg.gname=e.target.value;
 });
 
-/* ---------- Branchement sur la connexion au compte ---------- */
+/* ---------- Branchements sur l'application principale ---------- */
+const _go=A.go;
+A.go=function(b){
+  const v=b.dataset.view;
+  if(v==='messages'&&view==='messages'&&mg.mode!=='list'){closeChat();return}
+  if(v!=='messages'&&(mg.open||mg.mode!=='list'))closeChat(true);
+  _go(b);
+};
+const _render=window.render;
+window.render=function(f){
+  _render(f);
+  if(view==='messages'&&mg.mode==='chat'){
+    const bx=document.getElementById('chatMsgs');if(bx)bx.scrollTop=bx.scrollHeight;
+    const t=document.getElementById('chatInput');if(t)autosize(t);
+  }
+};
 const _start=window.startSync,_stop=window.stopSync;
-window.startSync=function(){_start();startContacts()};
-window.stopSync=function(){_stop();stopContacts()};
-if(fb&&user)startContacts();
+window.startSync=function(){_start();startContacts();startMessages()};
+window.stopSync=function(){_stop();stopContacts();stopMessages()};
+if(fb&&user){startContacts();startMessages()}
 })();
 </script>
 </body>
