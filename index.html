@@ -1422,7 +1422,7 @@ TITLES.contacts='Contacts';
 TITLES.messages='Messages';
 
 /* ---------- État ---------- */
-const ct={profile:null,loaded:false,err:'',incoming:[],outgoing:[],friends:[],names:{},unsubs:[]};
+const ct={reqSeen:false,profile:null,loaded:false,err:'',incoming:[],outgoing:[],friends:[],names:{},unsubs:[]};
 const mg={convs:[],loaded:false,err:'',open:null,seen:false,mode:'list',msgs:[],sel:new Set(),gname:'',draft:{},unsubs:[],unsubMsgs:null,shareTab:'note',expanded:new Set()};
 const SH_KEY='zenpanel-sh-hidden';
 const sh={unsubs:{},events:{},hidden:new Set((()=>{try{return JSON.parse(store.get(SH_KEY)||'[]')}catch(e){return[]}})())};
@@ -1486,7 +1486,7 @@ function startContacts(){
   const reqs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
   ct.unsubs=[
     m.onSnapshot(m.doc(db,'profiles',uid),s=>{ct.profile=s.exists()?s.data():null;ct.loaded=true;ct.err='';ui()},fail),
-    m.onSnapshot(m.query(m.collection(db,'requests'),m.where('to','==',uid)),s=>{ct.incoming=reqs(s);names(ct.incoming.map(r=>r.from));ui()},fail),
+    m.onSnapshot(m.query(m.collection(db,'requests'),m.where('to','==',uid)),s=>{const old=new Set(ct.incoming.map(r=>r.id));ct.incoming=reqs(s);if(ct.reqSeen)ct.incoming.filter(r=>!old.has(r.id)).forEach(notifyRequest);ct.reqSeen=true;names(ct.incoming.map(r=>r.from));ui()},fail),
     m.onSnapshot(m.query(m.collection(db,'requests'),m.where('from','==',uid)),s=>{ct.outgoing=reqs(s);names(ct.outgoing.map(r=>r.to));ui()},fail),
     m.onSnapshot(m.query(m.collection(db,'friends'),m.where('members','array-contains',uid)),s=>{
       ct.friends=s.docs.map(d=>{const mem=d.data().members||[];return{id:d.id,other:mem.find(x=>x!==uid),since:d.data().since}}).filter(f=>f.other);
@@ -1496,7 +1496,7 @@ function startContacts(){
 }
 function stopContacts(){
   ct.unsubs.forEach(u=>{try{u()}catch(e){}});
-  ct.unsubs=[];ct.profile=null;ct.loaded=false;ct.err='';ct.incoming=[];ct.outgoing=[];ct.friends=[];ct.names={};
+  ct.unsubs=[];ct.reqSeen=false;ct.profile=null;ct.loaded=false;ct.err='';ct.incoming=[];ct.outgoing=[];ct.friends=[];ct.names={};
   ctRename=false;badges();
 }
 
@@ -1507,8 +1507,10 @@ function startMessages(){
   const m=fb.m;
   mg.unsubs=[
     m.onSnapshot(m.query(m.collection(fb.db,'conversations'),m.where('members','array-contains',user.uid)),s=>{
+      const first=!mg.loaded;
       mg.convs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
       mg.loaded=true;mg.err='';
+      checkNewMessages(first);
       syncShared();
       names(mg.convs.flatMap(c=>c.members||[]));
       if(mg.open){
@@ -1529,7 +1531,7 @@ function stopMessages(){
   mg.unsubs.forEach(u=>{try{u()}catch(e){}});
   mg.unsubs=[];
   stopMsgSub();
-  stopShared();
+  stopShared();Object.keys(seenLast).forEach(k=>delete seenLast[k]);
   mg.convs=[];mg.loaded=false;mg.err='';mg.open=null;mg.seen=false;mg.mode='list';mg.msgs=[];mg.sel=new Set();mg.gname='';mg.draft={};mg.shareTab='note';mg.expanded=new Set();
   badges();
 }
@@ -2001,6 +2003,123 @@ Object.assign(A,{
 const shCss=document.createElement('style');
 shCss.textContent='.ev.shared{border-left-color:#b08cff}.d.sh{background:#b08cff;box-shadow:0 0 6px #b08cff}.shbar{margin-bottom:14px}';
 document.head.appendChild(shCss);
+
+/* ---------- Notifications ----------
+   Fonctionnent tant que ZenPanel est ouvert (au premier plan ou en arrière-plan).
+   Les alertes application fermée demanderaient un serveur (Firebase Cloud Messaging + Cloud Functions). */
+const NP_KEY='zenpanel-notif',FIRED_KEY='zenpanel-notif-fired';
+let np={msg:true,agenda:true,daily:true};
+try{np={...np,...JSON.parse(store.get(NP_KEY)||'{}')}}catch(e){}
+const seenLast={};
+const notifOk=()=>'Notification' in window&&Notification.permission==='granted';
+function registerSW(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw.js',e))}
+function openTarget(d){
+  if(!d)return;
+  if(d.cid&&mg.convs.some(c=>c.id===d.cid)){view='messages';openConv(d.cid);return}
+  if(d.view&&views[d.view])A.go({dataset:{view:d.view}});
+}
+async function notify(title,body,o){
+  o=o||{};
+  if(!notifOk())return false;
+  try{
+    const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg&&reg.active){await reg.showNotification(title,{body,tag:o.tag,icon:LOGO,badge:LOGO,data:{view:o.view,cid:o.cid}});return true}
+  }catch(e){console.warn(e)}
+  try{
+    const n=new Notification(title,{body,tag:o.tag,icon:LOGO});
+    n.onclick=()=>{window.focus();openTarget(o);n.close()};
+    return true;
+  }catch(e){console.warn(e);return false}
+}
+if(notifOk())registerSW();
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>openTarget(e.data));
+
+function checkNewMessages(first){
+  for(const c of mg.convs){
+    const prev=seenLast[c.id];
+    seenLast[c.id]=c.lastAt||0;
+    if(first)continue;
+    if(!(c.lastAt>(prev===undefined?0:prev))||!c.lastFrom||c.lastFrom===user.uid||!c.lastText)continue;
+    if(view==='messages'&&mg.mode==='chat'&&mg.open===c.id&&!document.hidden)continue;
+    names([c.lastFrom]).then(()=>{
+      const who=pseudoOf(c.lastFrom),title=c.isGroup?convTitle(c):who,body=(c.isGroup?who+' : ':'')+c.lastText;
+      if(!document.hidden)toast(title+' : '+body.slice(0,60));
+      else if(np.msg)notify(title,body,{tag:'msg-'+c.id,cid:c.id,view:'messages'});
+    });
+  }
+}
+function notifyRequest(r){
+  names([r.from]).then(()=>{
+    const b=pseudoOf(r.from)+" veut t'ajouter en contact";
+    if(!document.hidden)toast(b);
+    else if(np.msg)notify('Demande de contact',b,{tag:'req-'+r.id,view:'contacts'});
+  });
+}
+
+/* Rappels : agenda (15 min avant) et résumé du matin (à partir de 9 h) */
+function firedSet(){
+  let f={};try{f=JSON.parse(store.get(FIRED_KEY)||'{}')}catch(e){}
+  const day=ymd(new Date());
+  return f.day===day&&Array.isArray(f.keys)?f:{day,keys:[]};
+}
+function markFired(f,k){f.keys.push(k);store.set(FIRED_KEY,JSON.stringify(f))}
+function remindTick(){
+  if(!notifOk())return;
+  const now=new Date(),today=ymd(now),f=firedSet();
+  if(np.agenda){
+    for(const e of eventsOn(today)){
+      if(!e.time||!/^\d{1,2}:\d{2}$/.test(e.time))continue;
+      const[h,mi]=e.time.split(':').map(Number);
+      const diff=(new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,mi)-now)/60000;
+      const key='ev|'+e.time+'|'+e.title;
+      if(diff<=15&&diff>-1&&!f.keys.includes(key)){
+        markFired(f,key);
+        notify(diff>1?'Dans '+Math.ceil(diff)+' min':'Maintenant',e.title+' · '+e.time,{tag:key,view:'calendar'});
+      }
+    }
+  }
+  if(np.daily&&now.getHours()>=9&&now.getHours()<22&&!f.keys.includes('daily')){
+    markFired(f,'daily');
+    const tasks=sortedTasks().filter(isActive).length;
+    const vids=S.videos.filter(v=>v.date===today&&v.status!=='publiee');
+    const evs=eventsOn(today).filter(e=>e.src!=='video').length;
+    const parts=[];
+    if(tasks)parts.push(tasks+' tâche'+(tasks>1?'s':'')+' à faire');
+    if(vids.length)parts.push(vids.length>1?vids.length+' vidéos à sortir':'« '+vids[0].title+' » sort aujourd\u2019hui');
+    if(evs)parts.push(evs+' événement'+(evs>1?'s':''));
+    if(parts.length)notify('Aujourd\u2019hui sur ZenPanel',parts.join(' · '),{tag:'daily',view:'home'});
+  }
+}
+setInterval(remindTick,30000);
+setTimeout(remindTick,4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindTick()});
+
+/* Réglages dans l'onglet Compte */
+function notifSection(){
+  let body;
+  if(!('Notification' in window)){
+    body='<p class="muted small">Ce navigateur ne gère pas les notifications. Sur iPhone, ajoute ZenPanel à l\u2019écran d\u2019accueil (iOS 16.4 ou plus).</p>';
+  }else if(Notification.permission==='denied'){
+    body='<p class="muted small">Les notifications sont bloquées. Autorise-les pour ce site dans les réglages du navigateur ou de l\u2019appareil, puis reviens ici.</p>';
+  }else if(Notification.permission!=='granted'){
+    body='<p class="muted small" style="margin-bottom:12px">Reçois une alerte pour les nouveaux messages, les demandes de contact et tes rappels.</p><button class="btn" data-a="notif-enable">Activer les notifications</button>';
+  }else{
+    const chip=(k,l)=>`<button class="chip" data-a="notif-pref" data-k="${k}" aria-pressed="${!!np[k]}">${l}</button>`;
+    body=`<div class="row" style="margin-bottom:10px">${chip('msg','Messages et demandes')}${chip('agenda','Rappels d\u2019agenda (15 min avant)')}${chip('daily','Résumé du matin (9 h)')}</div>
+      <button class="ghost" data-a="notif-test">Envoyer un test</button>`;
+  }
+  return `<div class="section"><h2>Notifications</h2>${body}<p class="muted small" style="margin-top:12px">Elles arrivent tant que ZenPanel est ouvert, même en arrière-plan. Application fermée, il faut un serveur (voir plus tard).</p></div>`;
+}
+const _acc=views.account;
+views.account=function(){return _acc().replace('<div class="section"><h2>Sauvegarde</h2>',notifSection()+'<div class="section"><h2>Sauvegarde</h2>')};
+Object.assign(A,{
+  'notif-enable'(){
+    if(!('Notification' in window))return;
+    Notification.requestPermission().then(r=>{if(r==='granted'){registerSW();toast('Notifications activées')}render()}).catch(()=>render());
+  },
+  'notif-pref'(b){np[b.dataset.k]=!np[b.dataset.k];store.set(NP_KEY,JSON.stringify(np));render()},
+  'notif-test'(){notify('ZenPanel','Les notifications fonctionnent.',{tag:'test',view:'account'}).then(ok=>toast(ok?'Test envoyé':"Impossible d'envoyer la notification"))}
+});
 
 /* Entrée = envoyer (sur ordinateur) ; sur téléphone Entrée fait un retour à la ligne */
 document.addEventListener('keydown',e=>{
