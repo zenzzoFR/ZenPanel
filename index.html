@@ -241,6 +241,31 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .neditor textarea{flex:1;min-height:320px;resize:vertical;line-height:1.65;background:none;border:0;padding:6px 0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .neditor textarea:focus{outline:0;box-shadow:none}
 .back{display:none}
+.fmtbar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.fmtbar::-webkit-scrollbar{display:none}
+.fmt{flex:none;min-width:38px;height:36px;padding:0 10px;border-radius:12px;font-size:15px;color:var(--text);background:var(--gfill2);border:1px solid var(--gb);box-shadow:var(--gshadow2)}
+.fmt:hover{filter:brightness(1.2)}
+.fmt mark{background:rgba(255,214,102,.55);color:inherit;border-radius:3px}
+.md{line-height:1.65;overflow-wrap:anywhere;min-height:320px;padding:6px 0}
+.md p{margin:0 0 .65em}
+.md .mdh{font-weight:700;letter-spacing:-.02em;margin:.7em 0 .3em;line-height:1.25}
+.md .mdh1{font-size:26px}.md .mdh2{font-size:21px}.md .mdh3{font-size:17px;font-weight:650}
+.md ul,.md ol{padding-left:1.4em;margin:0 0 .65em}
+.md ul{list-style:disc}.md ol{list-style:decimal}
+.md li{margin:2px 0}
+.md li.mdcl{list-style:none;margin-left:-1.2em;display:flex;align-items:flex-start;gap:9px}
+.md li.ckdone span{text-decoration:line-through;opacity:.6}
+.md .mdck{width:20px;height:20px;border-radius:7px;flex:none;margin-top:3px}
+.md .mdck[aria-pressed="true"]::after{left:5px;top:1px;width:5px;height:9px}
+.md s{opacity:.7}
+.md mark{background:rgba(255,214,102,.45);color:inherit;border-radius:4px;padding:0 3px}
+.md code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:rgba(127,150,255,.18);padding:1px 6px;border-radius:6px}
+.md pre{background:rgba(0,0,30,.28);border:1px solid var(--gb);border-radius:14px;padding:12px 14px;overflow-x:auto;margin:0 0 .7em}
+.md pre code{background:none;padding:0}
+.md .mdq{border-left:3px solid var(--accent);padding-left:12px;color:var(--muted);margin:0 0 .5em}
+.md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.md a{color:#8fb0ff}
+[data-theme="light"] .md a{color:var(--accent)}
 
 /* ---------- Planning vidéo ---------- */
 .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
@@ -512,7 +537,7 @@ function mergeData(cloud,local){
   return out;
 }
 
-let view='home', openNote=null, openVideo=null, editLinks=false, pendingRender=false;
+let view='home', openNote=null, notePreview=false, openVideo=null, editLinks=false, pendingRender=false;
 const pad2=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const parseYmd=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
@@ -605,6 +630,54 @@ function ring(done,total){
     <text x="60" y="78" text-anchor="middle" class="rlab">terminées</text></svg>`;
 }
 const timeNow=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+/* ---------- Mise en forme des notes (Markdown simplifié, sans HTML libre) ---------- */
+const FMT=[['bold','<b>G</b>','Gras (Ctrl+B)'],['italic','<i>I</i>','Italique (Ctrl+I)'],['strike','<s>S</s>','Barré'],['underline','<u>U</u>','Souligné (Ctrl+U)'],['mark','<mark>A</mark>','Surligné'],['h1','T1','Grand titre'],['h2','T2','Titre'],['h3','T3','Sous-titre'],['ul','•','Liste à puces'],['ol','1.','Liste numérotée'],['check','☑','Liste à cocher'],['quote','❝','Citation'],['code','&lt;/&gt;','Code']];
+function mdInline(raw){
+  const hold=[];
+  const keep=h=>{hold.push(h);return '\u0000'+(hold.length-1)+'\u0000'};
+  let t=esc(raw);
+  t=t.replace(/`([^`]+)`/g,(m,c)=>keep('<code>'+c+'</code>'));
+  t=t.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)\]]/g,u=>keep('<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'));
+  t=t.replace(/\*\*\*(\S(?:.*?\S)?)\*\*\*/g,'<strong><em>$1</em></strong>')
+     .replace(/\*\*(\S(?:.*?\S)?)\*\*/g,'<strong>$1</strong>')
+     .replace(/\*(\S(?:.*?\S)?)\*/g,'<em>$1</em>')
+     .replace(/(^|[^\w])_(\S(?:.*?\S)?)_(?=[^\w]|$)/g,'$1<em>$2</em>')
+     .replace(/~~(\S(?:.*?\S)?)~~/g,'<s>$1</s>')
+     .replace(/\+\+(\S(?:.*?\S)?)\+\+/g,'<u>$1</u>')
+     .replace(/==(\S(?:.*?\S)?)==/g,'<mark>$1</mark>');
+  return t.replace(/\u0000(\d+)\u0000/g,(m,i)=>hold[i]);
+}
+function mdRender(src,interactive){
+  const lines=String(src||'').replace(/\r/g,'').split('\n');
+  let out='',list='',para=[],code=null;
+  const flush=()=>{if(para.length){out+='<p>'+para.map(mdInline).join('<br>')+'</p>';para=[]}};
+  const endList=()=>{if(list){out+='</'+list+'>';list=''}};
+  const li=(type,html,cls)=>{if(list!==type){endList();out+='<'+type+'>';list=type}out+='<li'+(cls?' class="'+cls+'"':'')+'>'+html+'</li>'};
+  lines.forEach((raw,i)=>{
+    if(code!==null){
+      if(/^```/.test(raw)){out+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';code=null}else code.push(raw);
+      return;
+    }
+    if(/^```/.test(raw)){flush();endList();code=[];return}
+    if(!raw.trim()){flush();endList();return}
+    let m;
+    if(m=raw.match(/^(#{1,3})\s+(.*)$/)){flush();endList();out+='<div class="mdh mdh'+m[1].length+'">'+mdInline(m[2])+'</div>';return}
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(raw)){flush();endList();out+='<hr>';return}
+    if(m=raw.match(/^>\s?(.*)$/)){flush();endList();out+='<div class="mdq">'+mdInline(m[1])+'</div>';return}
+    if(m=raw.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/)){
+      flush();const on=m[1]!==' ';
+      const box=interactive?'<button class="check mdck" data-a="md-toggle" data-line="'+i+'" aria-pressed="'+on+'" aria-label="Cocher ou décocher"></button>':'<span class="check mdck" aria-pressed="'+on+'"></span>';
+      li('ul',box+'<span>'+mdInline(m[2])+'</span>','mdcl'+(on?' ckdone':''));return;
+    }
+    if(m=raw.match(/^\s*[-*]\s+(.*)$/)){flush();li('ul',mdInline(m[1]));return}
+    if(m=raw.match(/^\s*\d+[.)]\s+(.*)$/)){flush();li('ol',mdInline(m[1]));return}
+    endList();para.push(raw);
+  });
+  if(code!==null)out+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';
+  flush();endList();
+  return out;
+}
+const plainText=t=>String(t||'').replace(/```/g,'').replace(/^\s*[-*]\s+(\[[ xX]\]\s*)?/gm,'').replace(/^#{1,3}\s+|^>\s?/gm,'').replace(/[*~`]|==|\+\+/g,'').replace(/\s+/g,' ').trim();
 const CHECK_ITEMS=[['script','Script'],['tournage','Tournage'],['montage','Montage'],['miniature','Miniature'],['titre','Titre'],['description','Description']];
 function videoExtra(v){
   const ch=v.check||{},n=CHECK_ITEMS.filter(([k])=>ch[k]).length,open=openVideo===v.id;
@@ -697,11 +770,14 @@ const views={
       <div class="neditor">
       ${n?`<div class="row" style="margin-bottom:0">
           <button class="ghost back" data-a="back-notes">Retour</button>
+          <button class="ghost" data-a="note-preview">${notePreview?'Éditer':'Aperçu'}</button>
           <button class="ghost" data-a="pin-note">${n.pinned?'Désépingler':'Épingler'}</button>
           <button class="ghost" data-a="del-note">Supprimer</button>
         </div>
         <input id="noteTitle" value="${esc(n.title)}" placeholder="Titre" aria-label="Titre de la note">
-        <textarea id="noteBody" placeholder="Écris ta note ici…" aria-label="Contenu de la note">${esc(n.body)}</textarea>`
+        ${notePreview?`<div class="md" id="notePreview">${mdRender(n.body,true)||'<p class="muted">Note vide.</p>'}</div>`
+        :`<div class="fmtbar" role="toolbar" aria-label="Mise en forme">${FMT.map(([k,l,t])=>`<button class="fmt" data-a="fmt" data-k="${k}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
+        <textarea id="noteBody" placeholder="Écris ta note ici…" aria-label="Contenu de la note">${esc(n.body)}</textarea>`}`
       :`<p class="empty">Choisis une note ou crée-en une nouvelle.</p>`}
       </div>
     </div>`;
@@ -857,7 +933,7 @@ function renderNoteList(){
   const list=[...S.notes].filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q)).sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
   $('#noteList').innerHTML=list.length?list.map(n=>`<button class="nitem" data-a="open-note" data-id="${n.id}" aria-current="${n.id===openNote}">
       <b>${n.pinned?'<i class="pindot"></i>':''}${esc(n.title||'Sans titre')}</b>
-      <span>${new Date(n.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${esc((n.body||'Note vide').slice(0,60))}</span></button>`).join('')
+      <span>${new Date(n.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${esc(plainText(n.body).slice(0,60)||'Note vide')}</span></button>`).join('')
     :`<p class="empty">${S.notes.length?'Aucune note trouvée.':'Aucune note. Crée la première avec « Nouvelle ».'}</p>`;
 }
 function refreshUI(){
@@ -947,9 +1023,18 @@ const A={
   'del-link'(b){S.links=S.links.filter(x=>x.id!==b.dataset.id);save();render()},
   'goal-step'(b){const g=S.goals.find(x=>x.id===b.dataset.id);g.current=Math.max(0,g.current+Number(b.dataset.step));save();render()},
   'del-goal'(b){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();render()},
-  'new-note'(){const n={id:uid(),title:'',body:'',pinned:false,updated:Date.now()};S.notes.push(n);openNote=n.id;save();render('#noteTitle')},
-  'open-note'(b){openNote=b.dataset.id;render()},
+  'new-note'(){const n={id:uid(),title:'',body:'',pinned:false,updated:Date.now()};S.notes.push(n);openNote=n.id;notePreview=false;save();render('#noteTitle')},
+  'open-note'(b){openNote=b.dataset.id;notePreview=false;render()},
   'back-notes'(){openNote=null;render()},
+  'note-preview'(){notePreview=!notePreview;render()},
+  'fmt'(b){applyFmt(b.dataset.k)},
+  'md-toggle'(b){
+    const n=S.notes.find(x=>x.id===openNote);if(!n)return;
+    const L=String(n.body||'').split('\n'),i=Number(b.dataset.line);
+    if(!(i>=0&&i<L.length))return;
+    L[i]=L[i].replace(/\[( |x|X)\]/,(m,c)=>c===' '?'[x]':'[ ]');
+    n.body=L.join('\n');n.updated=Date.now();save();render();
+  },
   'pin-note'(){const n=S.notes.find(x=>x.id===openNote);n.pinned=!n.pinned;save();render()},
   'del-note'(b){
     if(b.dataset.armed){S.notes=S.notes.filter(x=>x.id!==openNote);openNote=null;save();render()}
@@ -1020,6 +1105,43 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>render(),60)}});
+/* Barre de mise en forme : entoure la sélection ou préfixe les lignes */
+function applyFmt(k){
+  const ta=$('#noteBody');if(!ta)return;
+  const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  const W={bold:['**','texte'],italic:['*','texte'],strike:['~~','texte'],underline:['++','texte'],mark:['==','texte'],code:['`','code']};
+  let nv,s1,s2;
+  if(W[k]){
+    const m=W[k][0],ph=W[k][1],L=m.length,sel=v.slice(a,b);
+    const around=a>=L&&v.slice(a-L,a)===m&&v.slice(b,b+L)===m&&(k!=='italic'||(v[a-2]!=='*'&&v[b+1]!=='*'));
+    if(sel.length>=2*L&&sel.startsWith(m)&&sel.endsWith(m)&&(k!=='italic'||!sel.startsWith('**'))){
+      nv=v.slice(0,a)+sel.slice(L,sel.length-L)+v.slice(b);s1=a;s2=b-2*L;
+    }else if(around){
+      nv=v.slice(0,a-L)+sel+v.slice(b+L);s1=a-L;s2=b-L;
+    }else{
+      const inner=sel||ph;nv=v.slice(0,a)+m+inner+m+v.slice(b);s1=a+L;s2=s1+inner.length;
+    }
+  }else{
+    const ls=a>0?v.lastIndexOf('\n',a-1)+1:0;let le=v.indexOf('\n',b);if(le<0)le=v.length;
+    const rx={h1:/^#\s+/,h2:/^##\s+/,h3:/^###\s+/,ul:/^[-*]\s+(?!\[)/,ol:/^\d+[.)]\s+/,check:/^[-*]\s+\[[ xX]\]\s+/,quote:/^>\s?/}[k];
+    const pre={h1:'# ',h2:'## ',h3:'### ',ul:'- ',check:'- [ ] ',quote:'> '}[k];
+    if(!rx)return;
+    const strip=l=>l.replace(/^(#{1,3}\s+|[-*]\s+\[[ xX]\]\s+|[-*]\s+|\d+[.)]\s+|>\s?)/,'');
+    const block=v.slice(ls,le).split('\n'),all=block.every(l=>rx.test(l));
+    const out=block.map((l,i)=>all?l.replace(rx,''):(k==='ol'?(i+1)+'. ':pre)+strip(l)).join('\n');
+    nv=v.slice(0,ls)+out+v.slice(le);s1=ls;s2=ls+out.length;
+  }
+  ta.value=nv;ta.focus();ta.setSelectionRange(s1,s2);
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
+const keepFocus=e=>{if(e.target.closest&&e.target.closest('.fmt'))e.preventDefault()};
+document.addEventListener('pointerdown',keepFocus);
+document.addEventListener('mousedown',keepFocus);
+document.addEventListener('keydown',e=>{
+  if(e.target.id!=='noteBody'||!(e.ctrlKey||e.metaKey)||e.altKey)return;
+  const k={b:'bold',i:'italic',u:'underline'}[e.key.toLowerCase()];
+  if(k){e.preventDefault();applyFmt(k)}
+});
 $('#importFile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
@@ -1402,6 +1524,7 @@ button.person:hover{filter:brightness(1.15)}
 .st{font-weight:650;overflow-wrap:anywhere}
 .sb{font-size:14px;opacity:.88;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .share .bar{margin-top:8px}
+.share .md{min-height:0;white-space:normal;padding:0}.share .md .mdh1,.share .md .mdh2{font-size:17px}.bub.me .md a{color:#fff}
 .share .ghost{margin:8px 6px 0 0;padding:6px 12px;font-size:13px}
 .bub.me .share .ghost{color:#fff}
 `;
@@ -1778,7 +1901,7 @@ function shareHtml(x,me){
   }
   let act='';
   if(!me){act=added.has(x.id)?'<span class="muted small" style="display:block;margin-top:8px">Ajouté à ton panel</span>':`<button class="ghost" data-a="mg-add-share" data-id="${esc(x.id)}">Ajouter à ${KIND_ADD[k]}</button>`}
-  return `<div class="share"><div class="sk">${KIND_LABEL[k]}</div><div class="st">${esc(title)}</div><div class="sb">${esc(body)}</div>${extra}${toggle}${act}</div>`;
+  return `<div class="share"><div class="sk">${KIND_LABEL[k]}</div><div class="st">${esc(title)}</div>${k==='note'?`<div class="sb md">${mdRender(body,false)}</div>`:`<div class="sb">${esc(body)}</div>`}${extra}${toggle}${act}</div>`;
 }
 function msgsHtml(){
   const c=curConv();if(!c)return '';
