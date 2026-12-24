@@ -91,11 +91,19 @@ button{background:linear-gradient(180deg,#5f90ff,#2648e8);color:#fff;cursor:poin
 
 <script>
 (function(){
-  var t='dark';try{t=localStorage.getItem('zenpanel-tv-theme')||t}catch(e){}
-  var q=/theme=(blanc|noir)/.exec(location.search);if(q)t=q[1]==='blanc'?'light':'dark';
+  var t,forced=null,K='zenpanel-tv-choix';
+  function jour(){var n=new Date(),m=n.getHours()*60+n.getMinutes();return m>=8*60&&m<18*60+30}
+  function prochain(){var n=new Date(),h=[[8,0],[18,30]];for(var j=0;j<2;j++)for(var i=0;i<2;i++){var d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+j,h[i][0],h[i][1]);if(d>n)return d.getTime()}}
+  try{forced=JSON.parse(localStorage.getItem(K))}catch(e){}
   var b=document.getElementById('theme');
-  function set(){document.documentElement.dataset.theme=t;var l=t==='light';b.innerHTML='<svg viewBox="0 0 24 24">'+(l?'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'</svg>';b.setAttribute('aria-label',l?'Passer au thème sombre':'Passer au thème clair');try{localStorage.setItem('zenpanel-tv-theme',t)}catch(e){}}
-  b.onclick=function(){t=t==='light'?'dark':'light';set()};set();
+  function set(){
+    if(forced&&Date.now()>=forced.fin)forced=null;
+    var v=forced?forced.t:(jour()?'light':'dark');
+    if(v===t)return;t=v;document.documentElement.dataset.theme=t;var l=t==='light';b.innerHTML='<svg viewBox="0 0 24 24">'+(l?'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'</svg>';b.setAttribute('aria-label',l?'Passer au thème sombre':'Passer au thème clair');}
+  // Le bouton force un thème jusqu'au prochain changement automatique (8 h ou 18 h 30)
+  b.onclick=function(){forced={t:t==='light'?'dark':'light',fin:prochain()};try{localStorage.setItem(K,JSON.stringify(forced))}catch(e){}set()};
+  set();setInterval(set,5000);
+  document.addEventListener('visibilitychange',set);
 })();
 </script>
 <script type="module">
@@ -123,10 +131,10 @@ function fill(id,items,empty){
   if(hidden&&box.lastElementChild)box.lastElementChild.remove();
 }
 function clock(){
-  const n=new Date(),h=n.getHours();
+  const n=new Date(),h=n.getHours(),m=h*60+n.getMinutes();
   $('#clock').textContent=pad(h)+':'+pad(n.getMinutes());
   $('#date').textContent=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('#hello').textContent=(h>=5&&h<18?'Bonjour':'Bonsoir')+(data?.name?', '+data.name:'')+'.';
+  $('#hello').textContent=(m>=8*60&&m<18*60+30?'Bonjour':'Bonsoir')+(data?.name?', '+data.name:'')+'.';
 }
 function render(){
   clock();
