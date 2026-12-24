@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZenPanel TV</title>
+<link rel="icon" href="../logo.png">
+<style>
+:root{--text:#f4f6ff;--muted:#a9b4dc;--blue:#7fa6ff;--line:rgba(160,185,255,.2)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{color:var(--text);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:clamp(14px,min(1.35vw,2.4vh),48px);
+  background:radial-gradient(60% 60% at 90% 0,rgba(40,92,255,.45),transparent 70%),radial-gradient(60% 60% at 0 100%,rgba(126,94,255,.3),transparent 70%),#060919}
+#board{height:100%;padding:4vh 4vw;display:grid;gap:3vh 3vw;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,.8fr);
+  grid-template-areas:"head head head" "tasks agenda goals" "tasks videos ideas"}
+header{grid-area:head;display:flex;align-items:flex-end;justify-content:space-between;gap:2em}
+#clock{font-size:6.5em;font-weight:300;line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#date{font-size:2em}
+#hello,#status{color:var(--muted)}
+.right{text-align:right}
+section{min-height:0;display:flex;flex-direction:column;border-top:2px solid var(--line);padding-top:1.5vh}
+h2{font-size:1.25em;color:var(--blue);margin-bottom:1vh;display:flex;justify-content:space-between}
+h2 small{font-size:.75em;color:var(--muted);font-weight:400}
+.list{flex:1;min-height:0;overflow:hidden;list-style:none}
+li{padding:.55em 0;border-bottom:1px solid var(--line);display:flex;gap:.8em;overflow-wrap:anywhere}
+li span:last-child{flex:1;min-width:0}
+.tag{flex:none;min-width:3.6em;color:var(--muted);font-variant-numeric:tabular-nums}
+.past{opacity:.4}
+#tasks{grid-area:tasks;font-size:1.2em}#agenda{grid-area:agenda}#goals{grid-area:goals}#videos{grid-area:videos}#ideas{grid-area:ideas}
+.dot{flex:none;width:.6em;height:.6em;border-radius:50%;margin-top:.45em;background:#ffc66b}
+.haute{background:#ff7a93}.basse{background:#5ee0b3}
+.goal{display:block}
+.goal div{display:flex;justify-content:space-between;gap:1em}
+.bar{height:.55em;margin-top:.4em;border-radius:1em;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4f84ff,#8aa8ff)}
+.empty{color:var(--muted);border:0}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#060919}
+#login div{width:min(90vw,24em);display:flex;flex-direction:column;gap:.8em;text-align:center}
+input,button{font:inherit;padding:.8em 1em;border-radius:.8em;border:2px solid var(--line);background:#121938;color:var(--text)}
+button{background:#2b59ff;cursor:pointer}
+:focus{outline:3px solid #fff;outline-offset:2px}
+#msg{color:#ff9db0;min-height:1.4em}
+@media (orientation:portrait){html,body{overflow:auto;height:auto}#board{display:flex;flex-direction:column}.list{overflow:visible}}
+</style>
+</head>
+<body>
+<main id="board" hidden>
+  <header>
+    <div><div id="clock"></div></div>
+    <div class="right"><div id="date"></div><div id="hello"></div><div id="status"></div></div>
+  </header>
+  <section id="tasks"><h2>À faire aujourd'hui <small></small></h2><ul class="list"></ul></section>
+  <section id="agenda"><h2>Agenda du jour <small></small></h2><ul class="list"></ul></section>
+  <section id="goals"><h2>Objectifs <small></small></h2><ul class="list"></ul></section>
+  <section id="videos"><h2>Vidéos en cours <small></small></h2><ul class="list"></ul></section>
+  <section id="ideas"><h2>Idées <small></small></h2><ul class="list"></ul></section>
+</main>
+
+<div id="login" hidden><div>
+  <h1>ZenPanel TV</h1>
+  <p>Connecte-toi une seule fois sur cet écran.</p>
+  <button id="google">Continuer avec Google</button>
+  <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="email">
+  <input id="pass" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <button id="go">Se connecter</button>
+  <p id="msg" role="alert">Chargement…</p>
+</div></div>
+
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.14.1/';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let data=null,shared={},subs={},offline=false,page=0;
+
+function fill(id,items,empty,size){
+  const pages=Math.max(1,Math.ceil(items.length/size)),p=page%pages;
+  $('#'+id+' ul').innerHTML=items.slice(p*size,p*size+size).join('')||'<li class="empty">'+empty+'</li>';
+  $('#'+id+' small').textContent=pages>1?(p+1)+' / '+pages:'';
+}
+function clock(){
+  const n=new Date(),h=n.getHours();
+  $('#clock').textContent=pad(h)+':'+pad(n.getMinutes());
+  $('#date').textContent=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('#hello').textContent=(h>=5&&h<18?'Bonjour ':'Bonsoir ')+(data?.name||'');
+}
+function render(){
+  clock();
+  $('#status').textContent=offline?'Hors connexion, dernières données affichées':'';
+  if(!data)return;
+  const now=new Date(),today=ymd(now),time=pad(now.getHours())+':'+pad(now.getMinutes());
+  const rank={haute:0,normale:1,basse:2};
+  // Lecture seule : une tâche récurrente arrivée à échéance redevient visible sans être modifiée
+  const tasks=(data.tasks||[])
+    .filter(t=>t.done?(t.rec&&t.due&&t.due<=today):(!t.rec||!t.due||t.due<=today))
+    .sort((a,b)=>rank[a.prio]-rank[b.prio]||a.created-b.created);
+  fill('tasks',tasks.map(t=>`<li><i class="dot ${esc(t.prio)}"></i><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.',8);
+
+  const events=[
+    ...(data.events||[]),
+    ...Object.values(shared).flat(),
+    ...(data.videos||[]).map(v=>({date:v.date,title:'Sortie : '+v.title}))
+  ].filter(e=>e.date===today).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span></li>`),'Rien de prévu aujourd’hui.',5);
+
+  fill('goals',(data.goals||[]).map(g=>{
+    const p=g.target>0?Math.min(100,Math.round(g.current/g.target*100)):0;
+    return `<li class="goal"><div><span>${esc(g.name)}</span><span>${p} %</span></div><div class="bar"><i style="width:${p}%"></i></div></li>`;
+  }),'Aucun objectif pour le moment.',3);
+
+  const step={idee:'Idée',tournage:'Tournage',montage:'Montage'};
+  fill('videos',(data.videos||[]).filter(v=>step[v.status]).map(v=>`<li><span class="tag">${step[v.status]}</span><span>${esc(v.title)}</span></li>`),'Aucune vidéo en cours.',3);
+  fill('ideas',(data.ideas||[]).slice().reverse().map(i=>`<li><span>${esc(String(i.text).slice(0,120))}</span></li>`),'Aucune idée notée.',3);
+}
+setInterval(clock,5000);
+setInterval(()=>{page++;render()},15000);
+
+async function wake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();render()}});
+wake();
+
+function stopShared(){Object.values(subs).forEach(u=>u());subs={};shared={}}
+
+try{
+  const [app,A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
+  const a=app.initializeApp({apiKey:"AIzaSyBcFa4aNM2A5MvAc-ZUGn5M9BnegXTIfro",authDomain:"zenpanel-7506a.firebaseapp.com",projectId:"zenpanel-7506a",appId:"1:491649968196:web:5f2cc92f3fa18246a0f411"});
+  const auth=A.getAuth(a),db=F.getFirestore(a);
+  let unsubs=[];
+  const fail=e=>{console.error(e);$('#status').textContent='Impossible de lire tes données, recharge la page.'};
+  const err=e=>{console.error(e);$('#msg').textContent='Connexion impossible ('+(e.code||e.message)+')'};
+  $('#google').onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(err);
+  $('#go').onclick=()=>A.signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#pass').value).catch(err);
+  $('#pass').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+
+  A.onAuthStateChanged(auth,user=>{
+    unsubs.forEach(u=>u());unsubs=[];stopShared();data=null;
+    $('#login').hidden=!!user;$('#board').hidden=!user;
+    if(!user){$('#msg').textContent='';$('#google').focus();return}
+    unsubs.push(F.onSnapshot(F.doc(db,'users',user.uid),{includeMetadataChanges:true},s=>{
+      offline=s.metadata.fromCache;
+      if(s.exists())data=JSON.parse(s.data().data);
+      else if(!offline)data={};
+      render();
+    },fail));
+    // Agendas partagés avec tes contacts
+    unsubs.push(F.onSnapshot(F.query(F.collection(db,'conversations'),F.where('members','array-contains',user.uid)),s=>{
+      stopShared();
+      s.docs.forEach(c=>{
+        subs[c.id]=F.onSnapshot(F.collection(db,'conversations',c.id,'events'),es=>{shared[c.id]=es.docs.map(d=>d.data());render()},e=>console.error(e));
+      });
+      render();
+    },e=>console.error(e)));
+  });
+}catch(e){
+  console.error(e);
+  $('#login').hidden=false;
+  $('#msg').textContent='Pas de connexion. Nouvel essai dans 30 secondes.';
+  setTimeout(()=>location.reload(),30000);
+}
+$('#login').hidden=!$('#board').hidden;
+</script>
+</body>
+</html>
