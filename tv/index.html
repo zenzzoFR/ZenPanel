@@ -157,7 +157,7 @@ html:not(.noel) #neige{display:none}
 <main id="board" hidden>
   <header>
     <div id="clock"></div>
-    <div class="hi"><div id="hello"></div><div id="date"></div><div id="status"></div></div>
+    <div class="hi"><div id="hello"></div><div id="date"></div><div id="infos"><span id="meteo"></span><span id="suivant"></span><span id="abos"></span></div><div id="status"></div></div>
     <svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle id="rbar" cx="60" cy="60" r="50" transform="rotate(-90 60 60)" stroke-dasharray="314.2" stroke-dashoffset="314.2"/><text id="rnum" x="60" y="62">0/0</text><text class="lab" x="60" y="80">terminées</text></svg>
     <button id="theme"></button>
   </header>
@@ -277,6 +277,7 @@ function render(){
     ...Object.values(shared).flat(),
     ...(data.videos||[]).map(v=>({date:v.date,title:'Sortie : '+v.title}))
   ].filter(e=>e.date===today).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  window.zen={data,events};
   fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span></li>`),'Rien de prévu aujourd’hui.');
 
   fill('goals',(data.goals||[]).map(g=>{
@@ -334,6 +335,85 @@ try{
   setTimeout(()=>location.reload(),30000);
 }
 $('#login').hidden=!$('#board').hidden;
+</script>
+<canvas id="feux" aria-hidden="true"></canvas>
+<style>
+#infos{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.5em}
+#infos span{padding:.15em .8em;border-radius:1em;background:var(--track);border:1px solid var(--edge)}
+#infos span:empty{display:none}
+#feux{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#board{transition:transform 5s}
+</style>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+
+  // ----- Météo (Open-Meteo, sans clé). Position de la TV, ou ?ville=NomDeTaVille -----
+  var lieu=null,K='zenpanel-tv-lieu';
+  try{lieu=JSON.parse(localStorage.getItem(K))}catch(e){}
+  function garder(l){lieu=l;try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}meteo()}
+  function temps(c){return c===0?'☀️':c<=2?'🌤️':c===3?'☁️':c<=48?'🌫️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':c<=86?'🌨️':'⛈️'}
+  function meteo(){
+    if(!lieu)return;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+lieu.lat+'&longitude='+lieu.lon+'&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto')
+      .then(function(r){return r.json()}).then(function(j){
+        $('meteo').textContent=temps(j.current.weather_code)+' '+Math.round(j.current.temperature_2m)+'° · '+Math.round(j.daily.temperature_2m_min[0])+'° / '+Math.round(j.daily.temperature_2m_max[0])+'°'+(lieu.nom?' · '+lieu.nom:'');
+      }).catch(function(){$('meteo').textContent=''});
+  }
+  var ville=new URLSearchParams(location.search).get('ville');
+  if(ville){
+    fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name='+encodeURIComponent(ville))
+      .then(function(r){return r.json()}).then(function(j){var v=j.results&&j.results[0];if(v)garder({lat:v.latitude,lon:v.longitude,nom:v.name})}).catch(function(){meteo()});
+  }else if(lieu)meteo();
+  else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){garder({lat:p.coords.latitude.toFixed(2),lon:p.coords.longitude.toFixed(2)})},function(){});
+  setInterval(meteo,30*60000);
+
+  // ----- Prochain événement et abonnés -----
+  function infos(){
+    var z=window.zen;if(!z)return;
+    var n=new Date(),m=n.getHours()*60+n.getMinutes(),next=null,reste;
+    z.events.some(function(e){
+      if(!e.time)return false;
+      var t=e.time.split(':'),d=t[0]*60+ +t[1]-m;
+      if(d<0)return false;
+      next=e;reste=d;return true;
+    });
+    $('suivant').textContent=next?'⏳ '+next.title+(reste===0?' maintenant':' dans '+(reste>=60?Math.floor(reste/60)+' h '+('0'+reste%60).slice(-2):reste+' min')):'';
+    // Dernier chiffre enregistré par le panel dans ton compte
+    $('abos').textContent=(z.data.channels||[]).filter(function(c){return c.hist&&c.hist.length}).map(function(c){
+      return '▶️ '+c.hist[c.hist.length-1][1].toLocaleString('fr-FR')+' abonnés';
+    }).join(' · ');
+  }
+  setInterval(infos,3000);
+
+  // ----- Protection de l'écran : léger décalage toutes les 3 minutes -----
+  var pas=0,pos=[[0,0],[4,0],[4,4],[0,4],[-4,4],[-4,0],[-4,-4],[0,-4]];
+  setInterval(function(){var p=pos[++pas%pos.length];$('board').style.transform='translate('+p[0]+'px,'+p[1]+'px)'},180000);
+
+  // ----- Nouvel An : feux d'artifice de minuit à 0 h 10. Test : ?feux=test -----
+  var c=$('feux'),x=c.getContext('2d'),part=[],prochain=0,sale=false,test=/feux=test/.test(location.search);
+  function image(t){
+    requestAnimationFrame(image);
+    var n=new Date(),actif=test||(n.getMonth()===0&&n.getDate()===1&&n.getHours()===0&&n.getMinutes()<10);
+    if(!actif&&!part.length){if(sale){x.clearRect(0,0,c.width,c.height);sale=false}return}
+    if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+    sale=true;
+    x.clearRect(0,0,c.width,c.height);
+    if(actif&&t>prochain){
+      prochain=t+500+Math.random()*700;
+      var cx=c.width*(.1+Math.random()*.8),cy=c.height*(.1+Math.random()*.5),h=Math.random()*360;
+      for(var i=0;i<60;i++){var a=i/60*6.283,v=(1+Math.random()*3)*c.height/720;part.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,h:h})}
+    }
+    part=part.filter(function(p){
+      p.x+=p.vx;p.y+=p.vy;p.vx*=.98;p.vy=p.vy*.98+.03;p.v-=.012;
+      if(p.v<=0)return false;
+      x.strokeStyle='hsla('+p.h+',95%,62%,'+p.v+')';x.lineWidth=3;x.lineCap='round';
+      x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.vx*4,p.y-p.vy*4);x.stroke();
+      return true;
+    });
+  }
+  requestAnimationFrame(image);
+})();
 </script>
 </body>
 </html>
