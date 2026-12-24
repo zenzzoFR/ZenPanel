@@ -6,55 +6,68 @@
 <title>ZenPanel TV</title>
 <link rel="icon" href="../logo.png">
 <style>
-:root{--text:#f4f6ff;--muted:#a9b4dc;--blue:#7fa6ff;--line:rgba(160,185,255,.2)}
+:root{--text:#f4f6ff;--muted:rgba(214,223,255,.66);--line:rgba(255,255,255,.14);--gb:rgba(255,255,255,.17);--glow:rgba(70,115,255,.6);
+  --gfill:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+  --gfill2:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+  --gshadow:inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 36px rgba(255,255,255,.04),0 18px 50px rgba(0,4,30,.45)}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden}
-body{color:var(--text);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:clamp(14px,min(1.35vw,2.4vh),48px);
-  background:radial-gradient(60% 60% at 90% 0,rgba(40,92,255,.45),transparent 70%),radial-gradient(60% 60% at 0 100%,rgba(126,94,255,.3),transparent 70%),#060919}
-#board{height:100%;padding:4vh 4vw;display:grid;gap:3vh 3vw;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,.8fr);
-  grid-template-areas:"head head head" "tasks agenda goals" "tasks videos ideas"}
-header{grid-area:head;display:flex;align-items:flex-end;justify-content:space-between;gap:2em}
-#clock{font-size:6.5em;font-weight:300;line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#date{font-size:2em}
-#hello,#status{color:var(--muted)}
-.right{text-align:right}
-section{min-height:0;display:flex;flex-direction:column;border-top:2px solid var(--line);padding-top:1.5vh}
-h2{font-size:1.25em;color:var(--blue);margin-bottom:1vh;display:flex;justify-content:space-between}
+html,body{height:100%;overflow:hidden;background:#050814}
+body{color:var(--text);font:clamp(12px,min(1.25vw,2.2vh),44px)/1.4 -apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none}
+body::before{inset:0;background:radial-gradient(58% 42% at 88% 6%,rgba(40,92,255,.62),transparent 70%),radial-gradient(52% 38% at 6% 28%,rgba(24,64,210,.38),transparent 70%),radial-gradient(70% 48% at 104% 72%,rgba(126,94,255,.52),transparent 70%),radial-gradient(60% 40% at -4% 102%,rgba(30,122,255,.34),transparent 70%),linear-gradient(180deg,#040612,#070b22 55%,#0b0a26)}
+body::after{inset:-25%;background:conic-gradient(from 210deg at 72% 38%,transparent 0deg,rgba(84,124,255,.28) 55deg,transparent 120deg,rgba(156,104,255,.24) 220deg,transparent 300deg),radial-gradient(40% 30% at 30% 60%,rgba(70,110,255,.16),transparent 70%);filter:blur(22px);animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-3%,-2%) scale(1)}to{transform:translate(4%,3%) rotate(14deg) scale(1.12)}}
+header,section,#login>div{background:var(--gfill);border:1px solid var(--gb);border-radius:1.8em;box-shadow:var(--gshadow);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+#board{height:100%;padding:3.5vh 3.5vw;display:flex;flex-direction:column;gap:2.5vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:2em;padding:2.5vh 2.5em;
+  background:radial-gradient(90% 110% at 100% 110%,rgba(130,104,255,.38),transparent 62%),radial-gradient(70% 80% at 0 0,rgba(255,255,255,.1),transparent 60%),var(--gfill)}
+#date,#status{color:var(--muted)}
+#date::first-letter{text-transform:uppercase}
+#clock{font-size:6.2em;font-weight:300;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums;text-shadow:0 4px 30px rgba(120,150,255,.35)}
+#hello{font-size:1.35em;font-weight:500}
+#ring{width:10em;height:10em;flex:none}
+#ring circle{fill:none;stroke-width:10;stroke:rgba(255,255,255,.14)}
+#rbar{stroke:#7fa6ff!important;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(90,135,255,.9))}
+#ring text{fill:var(--text);text-anchor:middle;font-size:23px;font-weight:650}
+#ring .lab{fill:var(--muted);font-size:11px;font-weight:400}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;gap:2.5vw}
+.col{min-height:0;display:flex;flex-direction:column;gap:2.5vh}
+section{min-height:0;flex:1;display:flex;flex-direction:column;padding:1.6vh 1.4em}
+#tasks{flex:1.8}
+h2{font-size:1.2em;font-weight:650;margin-bottom:.6vh;display:flex;justify-content:space-between}
 h2 small{font-size:.75em;color:var(--muted);font-weight:400}
 .list{flex:1;min-height:0;overflow:hidden;list-style:none}
-li{padding:.55em 0;border-bottom:1px solid var(--line);display:flex;gap:.8em;overflow-wrap:anywhere}
-li span:last-child{flex:1;min-width:0}
-.tag{flex:none;min-width:3.6em;color:var(--muted);font-variant-numeric:tabular-nums}
-.past{opacity:.4}
-#tasks{grid-area:tasks;font-size:1.2em}#agenda{grid-area:agenda}#goals{grid-area:goals}#videos{grid-area:videos}#ideas{grid-area:ideas}
-.dot{flex:none;width:.6em;height:.6em;border-radius:50%;margin-top:.45em;background:#ffc66b}
-.haute{background:#ff7a93}.basse{background:#5ee0b3}
+li{display:flex;align-items:center;gap:.8em;padding:.45em .9em;margin-bottom:.45em;border-radius:1em;background:var(--gfill2);border:1px solid var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+li>span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task{border-left:.22em solid #ffc66b}.task.haute{border-left-color:#ff7a93}.task.basse{border-left-color:#5ee0b3}
+.tag{flex:none;min-width:3.8em;color:var(--muted);font-variant-numeric:tabular-nums}
+.past{opacity:.45}
 .goal{display:block}
 .goal div{display:flex;justify-content:space-between;gap:1em}
-.bar{height:.55em;margin-top:.4em;border-radius:1em;background:rgba(255,255,255,.12);overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#4f84ff,#8aa8ff)}
-.empty{color:var(--muted);border:0}
-#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#060919}
-#login div{width:min(90vw,24em);display:flex;flex-direction:column;gap:.8em;text-align:center}
-input,button{font:inherit;padding:.8em 1em;border-radius:.8em;border:2px solid var(--line);background:#121938;color:var(--text)}
-button{background:#2b59ff;cursor:pointer}
+.bar{height:.5em;margin-top:.3em;border-radius:1em;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4f84ff,#8aa8ff);box-shadow:0 0 14px var(--glow)}
+.empty{color:var(--muted);background:none;border:0;box-shadow:none;padding-left:0}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#login>div{width:min(90vw,24em);padding:2em;display:flex;flex-direction:column;gap:.8em;text-align:center}
+input,button{font:inherit;color:var(--text);padding:.8em 1em;border-radius:1em;border:1px solid var(--gb);background:var(--gfill2)}
+button{background:linear-gradient(180deg,#5f90ff,#2b59ff 55%,#2045e8);box-shadow:0 0 26px var(--glow),inset 0 1.5px 0 rgba(255,255,255,.55);cursor:pointer}
 :focus{outline:3px solid #fff;outline-offset:2px}
 #msg{color:#ff9db0;min-height:1.4em}
-@media (orientation:portrait){html,body{overflow:auto;height:auto}#board{display:flex;flex-direction:column}.list{overflow:visible}}
+@media (orientation:portrait){html,body{overflow:auto;height:auto}#board{height:auto}.cols{display:flex;flex-direction:column}.list{overflow:visible}}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
 </style>
 </head>
 <body>
 <main id="board" hidden>
   <header>
-    <div><div id="clock"></div></div>
-    <div class="right"><div id="date"></div><div id="hello"></div><div id="status"></div></div>
+    <div><div id="date"></div><div id="clock"></div><div id="hello"></div><div id="status"></div></div>
+    <svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle id="rbar" cx="60" cy="60" r="50" transform="rotate(-90 60 60)" stroke-dasharray="314.2" stroke-dashoffset="314.2"/><text id="rnum" x="60" y="62">0/0</text><text class="lab" x="60" y="80">terminées</text></svg>
   </header>
-  <section id="tasks"><h2>À faire aujourd'hui <small></small></h2><ul class="list"></ul></section>
-  <section id="agenda"><h2>Agenda du jour <small></small></h2><ul class="list"></ul></section>
-  <section id="goals"><h2>Objectifs <small></small></h2><ul class="list"></ul></section>
-  <section id="videos"><h2>Vidéos en cours <small></small></h2><ul class="list"></ul></section>
-  <section id="ideas"><h2>Idées <small></small></h2><ul class="list"></ul></section>
+  <div class="cols">
+    <div class="col"><section id="tasks"><h2>À faire <small></small></h2><ul class="list"></ul></section><section id="ideas"><h2>Idées <small></small></h2><ul class="list"></ul></section></div>
+    <div class="col"><section id="agenda"><h2>Agenda du jour <small></small></h2><ul class="list"></ul></section><section id="goals"><h2>Objectifs <small></small></h2><ul class="list"></ul></section></div>
+  </div>
 </main>
 
 <div id="login" hidden><div>
@@ -75,7 +88,9 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let data=null,shared={},subs={},offline=false,page=0;
 
-function fill(id,items,empty,size){
+function fill(id,items,empty){
+  const box=$('#'+id+' ul'),em=parseFloat(getComputedStyle(box).fontSize);
+  const size=Math.max(1,Math.floor(box.clientHeight/(em*(id==='goals'?3.6:2.8))));
   const pages=Math.max(1,Math.ceil(items.length/size)),p=page%pages;
   $('#'+id+' ul').innerHTML=items.slice(p*size,p*size+size).join('')||'<li class="empty">'+empty+'</li>';
   $('#'+id+' small').textContent=pages>1?(p+1)+' / '+pages:'';
@@ -84,7 +99,7 @@ function clock(){
   const n=new Date(),h=n.getHours();
   $('#clock').textContent=pad(h)+':'+pad(n.getMinutes());
   $('#date').textContent=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('#hello').textContent=(h>=5&&h<18?'Bonjour ':'Bonsoir ')+(data?.name||'');
+  $('#hello').textContent=(h>=5&&h<18?'Bonjour':'Bonsoir')+(data?.name?', '+data.name:'')+'.';
 }
 function render(){
   clock();
@@ -96,25 +111,28 @@ function render(){
   const tasks=(data.tasks||[])
     .filter(t=>t.done?(t.rec&&t.due&&t.due<=today):(!t.rec||!t.due||t.due<=today))
     .sort((a,b)=>rank[a.prio]-rank[b.prio]||a.created-b.created);
-  fill('tasks',tasks.map(t=>`<li><i class="dot ${esc(t.prio)}"></i><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.',8);
+  const done=(data.tasks||[]).filter(t=>t.done&&!(t.rec&&t.due&&t.due<=today)).length,total=done+tasks.length;
+  $('#rnum').textContent=done+'/'+total;
+  $('#rbar').style.strokeDashoffset=314.2*(1-(total?done/total:0));
+  $('#rbar').style.opacity=done?1:0;
+  fill('tasks',tasks.map(t=>`<li class="task ${esc(t.prio)}"><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.');
 
   const events=[
     ...(data.events||[]),
     ...Object.values(shared).flat(),
     ...(data.videos||[]).map(v=>({date:v.date,title:'Sortie : '+v.title}))
   ].filter(e=>e.date===today).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-  fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span></li>`),'Rien de prévu aujourd’hui.',5);
+  fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span></li>`),'Rien de prévu aujourd’hui.');
 
   fill('goals',(data.goals||[]).map(g=>{
     const p=g.target>0?Math.min(100,Math.round(g.current/g.target*100)):0;
     return `<li class="goal"><div><span>${esc(g.name)}</span><span>${p} %</span></div><div class="bar"><i style="width:${p}%"></i></div></li>`;
-  }),'Aucun objectif pour le moment.',3);
+  }),'Aucun objectif pour le moment.');
 
-  const step={idee:'Idée',tournage:'Tournage',montage:'Montage'};
-  fill('videos',(data.videos||[]).filter(v=>step[v.status]).map(v=>`<li><span class="tag">${step[v.status]}</span><span>${esc(v.title)}</span></li>`),'Aucune vidéo en cours.',3);
-  fill('ideas',(data.ideas||[]).slice().reverse().map(i=>`<li><span>${esc(String(i.text).slice(0,120))}</span></li>`),'Aucune idée notée.',3);
+  fill('ideas',(data.ideas||[]).slice().reverse().map(i=>`<li><span>${esc(String(i.text).slice(0,120))}</span></li>`),'Aucune idée notée.');
 }
 setInterval(clock,5000);
+addEventListener('resize',render);
 setInterval(()=>{page++;render()},15000);
 
 async function wake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
