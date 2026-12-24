@@ -257,6 +257,20 @@ function delai(a,b){
 function photo(c){
   return c&&c.thumb?`<img class="pp" src="${esc(c.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
 }
+let etaitFini=null;
+function confettis(){
+  const r=$('#ring').getBoundingClientRect(),couleurs=['#4f84ff','#9b83ff','#5ee0b3','#ffc66b','#ff7a93'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('b');
+    if(!c.animate)return;
+    c.className='confetti';c.style.background=couleurs[i%5];
+    c.style.left=r.left+r.width/2+'px';c.style.top=r.top+r.height/2+'px';
+    document.body.appendChild(c);
+    const x=(Math.random()-.5)*innerWidth*.6,y=Math.random()*innerHeight*.25;
+    c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${x*.7}px,${-y*.6}px) rotate(300deg)`,opacity:1,offset:.3},{transform:`translate(${x}px,${y+innerHeight*.3}px) rotate(800deg)`,opacity:0}],
+      {duration:2800+Math.random()*1400,easing:'cubic-bezier(.2,.6,.5,1)',fill:'forwards'}).onfinish=()=>c.remove();
+  }
+}
 function clock(){
   const n=new Date(),h=n.getHours(),m=h*60+n.getMinutes();
   $('#clock').textContent=pad(h)+':'+pad(n.getMinutes());
@@ -278,6 +292,11 @@ function render(){
   $('#rnum').textContent=done+'/'+total;
   $('#rbar').style.strokeDashoffset=314.2*(1-(total?done/total:0));
   $('#rbar').style.opacity=done?1:0;
+  const fini=total>0&&!tasks.length;
+  $('#ring').classList.toggle('fini',fini);
+  $('#ring .lab').textContent=fini?'bravo !':'terminées';
+  if(fini&&etaitFini===false)confettis();
+  etaitFini=fini;
   fill('tasks',[...tasks,...finished].map(t=>`<li class="task ${tasks.includes(t)?esc(t.prio):'done'}"><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.');
 
   const events=[
@@ -286,7 +305,14 @@ function render(){
     ...(data.videos||[]).map(v=>({date:v.date,title:'Sortie : '+v.title}))
   ].filter(e=>e.date===today).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
   const suivant=events.find(e=>e.time&&e.time>=time);
-  fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span>${e===suivant?'<em>'+delai(e.time,time)+'</em>':''}</li>`),'Rien de prévu aujourd’hui.');
+  const v=(data.videos||[]).filter(v=>v.date>today&&v.status!=='publiee').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  let sortie=[];
+  if(v){
+    const j=Math.round((new Date(v.date+'T12:00')-new Date(today+'T12:00'))/864e5);
+    const fait=['script','tournage','montage','miniature','titre','description'].filter(k=>v.check&&v.check[k]).length;
+    sortie=[`<li class="goal sortie"><div><span>Prochaine vidéo : ${esc(v.title)}</span><span>${j===1?'demain':'dans '+j+' jours'}</span></div><div class="bar"><i style="width:${fait/6*100}%"></i></div></li>`];
+  }
+  fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span>${e===suivant?'<em>'+delai(e.time,time)+'</em>':''}</li>`).concat(sortie),'Rien de prévu aujourd’hui.');
 
   const abonnes=(data.goals||[]).some(g=>g.yt)?[]:(data.channels||[]).filter(c=>c.hist&&c.hist.length).map(c=>`<li class="goal"><div><span>${photo(c)}Abonnés YouTube</span><span>${c.hist[c.hist.length-1][1].toLocaleString('fr-FR')}</span></div></li>`);
   fill('goals',abonnes.concat((data.goals||[]).map(g=>{
@@ -350,6 +376,11 @@ $('#login').hidden=!$('#board').hidden;
 #meteo{display:flex;align-items:center;gap:.25em;font-size:3.2em;font-weight:200;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 #meteo svg{width:.9em;height:.9em;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .pp{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;vertical-align:middle;margin:-.2em .55em 0 0;border:1px solid var(--edge)}
+.sortie div span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sortie div span:last-child{flex:none}
+#ring circle{transition:stroke 1.5s}
+#ring.fini #rbar{stroke:#2fc995;filter:drop-shadow(0 0 6px rgba(47,201,149,.8))}
+.confetti{position:fixed;width:.45em;height:.8em;border-radius:.15em;pointer-events:none;z-index:5}
 li em{flex:none;font-style:normal;color:var(--accent);font-weight:650}
 #feux{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #board{transition:transform 5s}
