@@ -254,6 +254,9 @@ function delai(a,b){
   const min=t=>t.split(':')[0]*60+ +t.split(':')[1],d=min(a)-min(b);
   return d<1?'maintenant':'dans '+(d>=60?Math.floor(d/60)+' h '+pad(d%60):d+' min');
 }
+function photo(c){
+  return c&&c.thumb?`<img class="pp" src="${esc(c.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+}
 function clock(){
   const n=new Date(),h=n.getHours(),m=h*60+n.getMinutes();
   $('#clock').textContent=pad(h)+':'+pad(n.getMinutes());
@@ -285,10 +288,10 @@ function render(){
   const suivant=events.find(e=>e.time&&e.time>=time);
   fill('agenda',events.map(e=>`<li class="${e.time&&e.time<time?'past':''}"><span class="tag">${esc(e.time||'Journée')}</span><span>${esc(e.title)}</span>${e===suivant?'<em>'+delai(e.time,time)+'</em>':''}</li>`),'Rien de prévu aujourd’hui.');
 
-  const abonnes=(data.goals||[]).some(g=>g.yt)?[]:(data.channels||[]).filter(c=>c.hist&&c.hist.length).map(c=>`<li class="goal"><div><span>Abonnés YouTube</span><span>${c.hist[c.hist.length-1][1].toLocaleString('fr-FR')}</span></div></li>`);
+  const abonnes=(data.goals||[]).some(g=>g.yt)?[]:(data.channels||[]).filter(c=>c.hist&&c.hist.length).map(c=>`<li class="goal"><div><span>${photo(c)}Abonnés YouTube</span><span>${c.hist[c.hist.length-1][1].toLocaleString('fr-FR')}</span></div></li>`);
   fill('goals',abonnes.concat((data.goals||[]).map(g=>{
     const p=g.target>0?Math.min(100,Math.round(g.current/g.target*100)):0;
-    return `<li class="goal"><div><span>${esc(g.name)}</span><span>${p} %</span></div><div class="bar"><i style="width:${p}%"></i></div></li>`;
+    return `<li class="goal"><div><span>${photo((data.channels||[]).find(c=>c.id===g.yt))}${esc(g.name)}</span><span>${p} %</span></div><div class="bar"><i style="width:${p}%"></i></div></li>`;
   })),'Aucun objectif pour le moment.');
 
   fill('ideas',(data.ideas||[]).slice().reverse().map(i=>`<li><span>${esc(String(i.text).slice(0,120))}</span></li>`),'Aucune idée notée.');
@@ -346,6 +349,7 @@ $('#login').hidden=!$('#board').hidden;
 <style>
 #meteo{display:flex;align-items:center;gap:.25em;font-size:3.2em;font-weight:200;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 #meteo svg{width:.9em;height:.9em;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pp{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;vertical-align:middle;margin:-.2em .55em 0 0;border:1px solid var(--edge)}
 li em{flex:none;font-style:normal;color:var(--accent);font-weight:650}
 #feux{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #board{transition:transform 5s}
