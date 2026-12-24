@@ -75,6 +75,80 @@ html.doux{transition:--text 20s,--muted 20s,--accent 20s}
 </head>
 <body>
 <div class="ciel" id="day"></div><div class="ciel" id="dawn"></div><div id="sun"></div>
+<svg id="pere" viewBox="0 0 360 100" aria-hidden="true">
+  <defs><g id="renne" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="22" cy="55" rx="17" ry="8" stroke="none"/>
+    <path d="M34 53L43 38" stroke-width="8" fill="none"/>
+    <ellipse cx="47" cy="37" rx="8" ry="5" transform="rotate(20 47 37)" stroke="none"/>
+    <path d="M43 33L38 20L32 17M39 24L42 15M46 33L49 21L56 17M48 25L44 17" stroke-width="2" fill="none"/>
+    <path d="M32 60L45 68L53 66M28 60L36 73L45 76M13 59L4 71L-2 70M17 61L13 75L6 79" stroke-width="3" fill="none"/>
+    <path d="M6 51L1 46" stroke-width="4" fill="none"/>
+  </g></defs>
+  <use href="#renne" x="165"/><use href="#renne" x="230" y="-7"/><use href="#renne" x="294" y="-13"/>
+  <path d="M108 60Q180 58 330 40" fill="none" stroke="currentColor" stroke-width="1.2"/>
+  <g fill="currentColor">
+    <path d="M24 46Q28 72 52 72L104 72Q122 72 124 52Q118 46 112 52Q108 62 98 60L66 60Q52 58 46 44Q34 36 24 46Z"/>
+    <path d="M28 82L114 82Q134 82 132 66M46 72L40 82M96 72L102 82" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="44" cy="33" r="15"/>
+    <path d="M72 61Q70 36 87 34Q103 37 101 61Z"/><circle cx="88" cy="28" r="8"/>
+    <path d="M80 25Q82 10 97 22ZM92 33Q101 36 95 44Q89 40 86 33Z"/><circle cx="78" cy="24" r="3.5"/>
+    <path d="M97 46L112 52" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>
+<style>
+#pere{position:fixed;left:0;top:0;width:24vw;z-index:-1;pointer-events:none;color:rgba(190,208,255,.5);transform:translateX(-30vw);will-change:transform}
+[data-theme="light"] #pere{color:rgba(45,60,120,.35)}
+html:not(.noel) #pere{display:none}
+</style>
+<script>
+(function(){
+  // Le père Noël passe de temps en temps (toutes les 3 à 8 minutes). Test : ?pere=test
+  var p=document.getElementById('pere'),test=/pere=test/.test(location.search);
+  function passe(){
+    if(document.documentElement.classList.contains('noel')&&!document.hidden&&p.animate){
+      var y=8+Math.random()*50;
+      function pos(x,dy){return{transform:'translate3d('+x+'vw,'+(y+dy)+'vh,0) rotate(-3deg)'}}
+      p.animate([pos(-28,8),pos(10,2),pos(45,5),pos(75,-1),pos(105,-6)],{duration:28000,easing:'linear'});
+    }
+    setTimeout(passe,test?32000:(180+Math.random()*300)*1000);
+  }
+  setTimeout(passe,test?500:45000);
+})();
+</script>
+<canvas id="neige" aria-hidden="true"></canvas>
+<style>
+#neige{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html:not(.noel) #neige{display:none}
+.noel header,.noel section{position:relative}
+.noel header::before,.noel section::before{content:"";position:absolute;left:1.1em;right:1.1em;top:-.5em;height:1.3em;pointer-events:none;filter:drop-shadow(0 .15em .15em rgba(70,100,180,.45));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 40' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 18C15 4 45 2 75 9C110 0 150 3 180 10C215 1 260 4 290 9C330 0 370 2 405 10C445 2 490 1 520 9C555 3 590 6 600 18C585 24 570 18 550 19C535 20 535 34 522 34C509 34 512 19 490 18C460 17 440 26 410 20C385 15 375 18 365 21C355 25 357 39 345 39C333 39 338 21 315 19C280 16 260 25 225 20C200 17 185 17 175 20C165 23 167 31 157 31C147 31 150 19 130 18C100 16 85 26 55 20C35 16 15 26 0 18Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+</style>
+<script>
+(function(){
+  // Mode Noël : du 1er décembre au 6 janvier, ou forcé avec ?noel=oui / ?noel=non
+  var R=document.documentElement,c=document.getElementById('neige'),x=c.getContext('2d'),flocons=[],w,h,avant=0;
+  var q=/noel=(oui|non)/.exec(location.search);
+  function actif(){if(q)return q[1]==='oui';var n=new Date();return n.getMonth()===11||(n.getMonth()===0&&n.getDate()<=6)}
+  function taille(){w=c.width=innerWidth;h=c.height=innerHeight;flocons=[];for(var i=0;i<Math.min(160,w/10);i++){var r=1+Math.random()*3;flocons.push({x:Math.random()*w,y:Math.random()*h,r:r*h/900,v:12+r*12,p:Math.random()*6.3})}}
+  function tombe(t){
+    requestAnimationFrame(tombe);
+    if(!R.classList.contains('noel')){avant=t;return}
+    if(t-avant<30)return;
+    var d=Math.min(.1,(t-avant)/1000);avant=t;
+    x.clearRect(0,0,w,h);
+    x.fillStyle=R.dataset.theme==='light'?'rgba(105,140,225,.75)':'rgba(255,255,255,.75)';
+    x.beginPath();
+    flocons.forEach(function(f){
+      f.y+=f.v*d*h/900;f.p+=d;f.x+=Math.sin(f.p)*14*d;
+      if(f.y>h+5){f.y=-5;f.x=Math.random()*w}
+      x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,6.3);
+    });
+    x.fill();
+  }
+  function verifier(){R.classList.toggle('noel',actif())}
+  addEventListener('resize',taille);taille();verifier();setInterval(verifier,60000);requestAnimationFrame(tombe);
+})();
+</script>
 <main id="board" hidden>
   <header>
     <div id="clock"></div>
