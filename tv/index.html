@@ -119,6 +119,8 @@ html:not(.noel) #pere{display:none}
 <style>
 #neige{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 html:not(.noel) #neige{display:none}
+#neige{transition:opacity 10s}
+[data-theme="light"] #neige{opacity:0}
 .noel header,.noel section{position:relative}
 .noel header::before,.noel section::before{content:"";position:absolute;left:1.1em;right:1.1em;top:-.5em;height:1.3em;pointer-events:none;filter:drop-shadow(0 .15em .15em rgba(70,100,180,.45));
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 40' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 18C15 4 45 2 75 9C110 0 150 3 180 10C215 1 260 4 290 9C330 0 370 2 405 10C445 2 490 1 520 9C555 3 590 6 600 18C585 24 570 18 550 19C535 20 535 34 522 34C509 34 512 19 490 18C460 17 440 26 410 20C385 15 375 18 365 21C355 25 357 39 345 39C333 39 338 21 315 19C280 16 260 25 225 20C200 17 185 17 175 20C165 23 167 31 157 31C147 31 150 19 130 18C100 16 85 26 55 20C35 16 15 26 0 18Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
