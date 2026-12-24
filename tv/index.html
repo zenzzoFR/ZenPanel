@@ -50,6 +50,9 @@ li>span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-ov
 .goal div span:last-child{color:var(--accent);font-weight:650}
 .bar{height:.5em;margin-top:.35em;border-radius:1em;background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:1em;background:linear-gradient(90deg,#3d6bff,#9b83ff)}
+.task.done{color:var(--muted)}
+.task.done::before{content:"✓";border-color:#3d6bff;background:#3d6bff;color:#fff;font-size:.9em;line-height:.85em;text-align:center;font-weight:700;width:1.1em;height:1.1em}
+.task.done span{text-decoration:line-through}
 .empty{color:var(--muted);border:0}
 #theme{align-self:flex-start;font-size:.8em;padding:.4em 1em;background:var(--track);color:var(--text);box-shadow:none}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -134,11 +137,12 @@ function render(){
   const tasks=(data.tasks||[])
     .filter(t=>t.done?(t.rec&&t.due&&t.due<=today):(!t.rec||!t.due||t.due<=today))
     .sort((a,b)=>rank[a.prio]-rank[b.prio]||a.created-b.created);
-  const done=(data.tasks||[]).filter(t=>t.done&&!(t.rec&&t.due&&t.due<=today)).length,total=done+tasks.length;
+  const finished=(data.tasks||[]).filter(t=>t.done&&!(t.rec&&t.due&&t.due<=today));
+  const done=finished.length,total=done+tasks.length;
   $('#rnum').textContent=done+'/'+total;
   $('#rbar').style.strokeDashoffset=314.2*(1-(total?done/total:0));
   $('#rbar').style.opacity=done?1:0;
-  fill('tasks',tasks.map(t=>`<li class="task ${esc(t.prio)}"><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.');
+  fill('tasks',[...tasks,...finished].map(t=>`<li class="task ${tasks.includes(t)?esc(t.prio):'done'}"><span>${esc(t.text)}</span></li>`),'Tout est fait pour aujourd’hui.');
 
   const events=[
     ...(data.events||[]),
