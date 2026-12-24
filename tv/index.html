@@ -96,7 +96,7 @@ html.doux{transition:--text 20s,--muted 20s,--accent 20s}
   </g>
 </svg>
 <style>
-#pere{position:fixed;left:0;top:0;width:24vw;z-index:-1;pointer-events:none;color:rgba(190,208,255,.5);transform:translateX(-30vw);will-change:transform}
+#pere{position:fixed;left:0;top:0;width:15vw;z-index:-1;pointer-events:none;color:rgba(190,208,255,.5);transform:translateX(-30vw);will-change:transform}
 [data-theme="light"] #pere{color:rgba(45,60,120,.35)}
 html:not(.noel) #pere{display:none}
 </style>
@@ -108,9 +108,9 @@ html:not(.noel) #pere{display:none}
     if(document.documentElement.classList.contains('noel')&&!document.hidden&&p.animate){
       var y=8+Math.random()*50;
       function pos(x,dy){return{transform:'translate3d('+x+'vw,'+(y+dy)+'vh,0) rotate(-3deg)'}}
-      p.animate([pos(-28,8),pos(10,2),pos(45,5),pos(75,-1),pos(105,-6)],{duration:28000,easing:'linear'});
+      p.animate([pos(-28,8),pos(10,2),pos(45,5),pos(75,-1),pos(105,-6)],{duration:17000,easing:'linear'});
     }
-    setTimeout(passe,test?32000:(180+Math.random()*300)*1000);
+    setTimeout(passe,test?20000:(180+Math.random()*300)*1000);
   }
   setTimeout(passe,test?500:45000);
 })();
@@ -119,6 +119,9 @@ html:not(.noel) #pere{display:none}
 <style>
 #neige{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 html:not(.noel) #neige{display:none}
+/* La neige des cartes fond en 60 s au passage en clair, et se reforme la nuit */
+.noel header::before,.noel section::before{transform-origin:50% 0;transition:transform 60s ease-in,opacity 60s ease-in}
+[data-theme="light"].noel header::before,[data-theme="light"].noel section::before{transform:translateY(.5em) scaleY(.1);opacity:0}
 #neige{transition:opacity 10s}
 [data-theme="light"] #neige{opacity:0}
 .noel header,.noel section{position:relative}
