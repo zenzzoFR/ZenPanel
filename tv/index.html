@@ -6,61 +6,68 @@
 <title>ZenPanel TV</title>
 <link rel="icon" href="../logo.png">
 <style>
-:root{--text:#f4f6ff;--muted:rgba(214,223,255,.66);--line:rgba(255,255,255,.14);--gb:rgba(255,255,255,.17);--glow:rgba(70,115,255,.6);
-  --gfill:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
-  --gfill2:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
-  --gshadow:inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 36px rgba(255,255,255,.04),0 18px 50px rgba(0,4,30,.45)}
+:root{--text:#f5f7ff;--muted:#a6b0da;--accent:#8fb0ff;--line:rgba(255,255,255,.09);--edge:rgba(255,255,255,.14);--shine:rgba(255,255,255,.3);
+  --card:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.035));--track:rgba(255,255,255,.1);--shadow:rgba(0,3,22,.5);
+  --bg:radial-gradient(60% 55% at 85% 0%,rgba(50,100,255,.55),transparent 70%),radial-gradient(55% 60% at 0% 100%,rgba(120,85,255,.42),transparent 70%),radial-gradient(40% 40% at 0% 15%,rgba(30,90,220,.3),transparent 70%),#070b1f}
+[data-theme="light"]{--text:#141a3d;--muted:#59638f;--accent:#2f5be8;--line:rgba(40,60,140,.11);--edge:#fff;--shine:#fff;
+  --card:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,255,255,.55));--track:rgba(50,80,180,.13);--shadow:rgba(60,80,160,.16);
+  --bg:radial-gradient(60% 55% at 85% 0%,rgba(125,165,255,.55),transparent 70%),radial-gradient(55% 60% at 0% 100%,rgba(180,150,255,.45),transparent 70%),radial-gradient(40% 40% at 0% 15%,rgba(255,180,225,.4),transparent 70%),#eef2ff}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#050814}
-body{color:var(--text);font:clamp(12px,min(1.25vw,2.2vh),44px)/1.4 -apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none}
-body::before{inset:0;background:radial-gradient(58% 42% at 88% 6%,rgba(40,92,255,.62),transparent 70%),radial-gradient(52% 38% at 6% 28%,rgba(24,64,210,.38),transparent 70%),radial-gradient(70% 48% at 104% 72%,rgba(126,94,255,.52),transparent 70%),radial-gradient(60% 40% at -4% 102%,rgba(30,122,255,.34),transparent 70%),linear-gradient(180deg,#040612,#070b22 55%,#0b0a26)}
-body::after{inset:-25%;background:conic-gradient(from 210deg at 72% 38%,transparent 0deg,rgba(84,124,255,.28) 55deg,transparent 120deg,rgba(156,104,255,.24) 220deg,transparent 300deg),radial-gradient(40% 30% at 30% 60%,rgba(70,110,255,.16),transparent 70%)}
-header,section,#login>div{background:var(--gfill);border:1px solid var(--gb);border-radius:1.8em;box-shadow:var(--gshadow);}
-#board{height:100%;padding:3.5vh 3.5vw;display:flex;flex-direction:column;gap:2.5vh}
-header{display:flex;align-items:center;justify-content:space-between;gap:2em;padding:1.4vh 2.5em;
-  background:radial-gradient(90% 110% at 100% 110%,rgba(130,104,255,.38),transparent 62%),radial-gradient(70% 80% at 0 0,rgba(255,255,255,.1),transparent 60%),var(--gfill)}
-#date,#status{color:var(--muted)}
+html,body{height:100%;overflow:hidden}
+body{color:var(--text);background:var(--bg);font:clamp(12px,min(1.2vw,2.1vh),44px)/1.4 -apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header,section,#login>div{background:var(--card);border:1px solid var(--edge);border-radius:1.7em;box-shadow:inset 0 1px 0 var(--shine),0 1em 2.6em var(--shadow)}
+#board{height:100%;padding:3.5vh 3vw;display:flex;flex-direction:column;gap:2.4vh}
+header{display:flex;align-items:center;gap:2.5em;padding:1.6vh 2.4em}
+#clock{font-size:6em;font-weight:200;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.hi{flex:1;border-left:1px solid var(--line);padding-left:2.5em}
+#hello{font-size:2em;font-weight:650;letter-spacing:-.02em}
+#date{font-size:1.25em;color:var(--muted)}
 #date::first-letter{text-transform:uppercase}
-#clock{font-size:4.6em;font-weight:300;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums;text-shadow:0 4px 30px rgba(120,150,255,.35)}
-#hello{font-size:1.35em;font-weight:500}
-#ring{width:8em;height:8em;flex:none}
-#ring circle{fill:none;stroke-width:10;stroke:rgba(255,255,255,.14)}
-#rbar{stroke:#7fa6ff!important;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(90,135,255,.9))}
-#ring text{fill:var(--text);text-anchor:middle;font-size:23px;font-weight:650}
+#status{color:var(--muted)}
+#ring{width:8.4em;height:8.4em;flex:none}
+#ring circle{fill:none;stroke-width:9;stroke:var(--track)}
+#ring #rbar{stroke:var(--accent);stroke-linecap:round}
+#ring text{fill:var(--text);text-anchor:middle;font-size:24px;font-weight:650}
 #ring .lab{fill:var(--muted);font-size:11px;font-weight:400}
-.cols{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;gap:2.5vw}
-.col{min-height:0;display:flex;flex-direction:column;gap:2.5vh}
-section{min-height:0;flex:1;display:flex;flex-direction:column;padding:1.6vh 1.4em}
-#tasks{flex:1.8}
-h2{font-size:1.2em;font-weight:650;margin-bottom:.6vh;display:flex;justify-content:space-between}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;gap:2vw}
+.col{min-height:0;display:flex;flex-direction:column;gap:2.4vh}
+section{min-height:0;flex:1;display:flex;flex-direction:column;padding:1.7vh 1.8em}
+#tasks{flex:1.7}
+h2{font-size:1.25em;font-weight:650;margin-bottom:.4em;display:flex;justify-content:space-between;align-items:baseline}
 h2 small{font-size:.75em;color:var(--muted);font-weight:400}
 .list{flex:1;min-height:0;overflow:hidden;list-style:none}
-li{display:flex;align-items:center;gap:.8em;padding:.45em .9em;margin-bottom:.45em;border-radius:1em;background:var(--gfill2);border:1px solid var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+li{display:flex;align-items:center;gap:.9em;padding:.55em 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
 li>span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.task{border-left:.22em solid #ffc66b}.task.haute{border-left-color:#ff7a93}.task.basse{border-left-color:#5ee0b3}
-.tag{flex:none;min-width:3.8em;color:var(--muted);font-variant-numeric:tabular-nums}
-.past{opacity:.45}
+#tasks li{font-size:1.15em}
+.task::before{content:"";flex:none;width:1em;height:1em;border-radius:.35em;border:.15em solid #e9a23b}
+.task.haute::before{border-color:#f0587a}.task.basse::before{border-color:#22b98a}
+.tag{flex:none;min-width:4.4em;text-align:center;padding:.1em .6em;border-radius:.6em;background:var(--track);color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}
+.past{opacity:.4}
 .goal{display:block}
 .goal div{display:flex;justify-content:space-between;gap:1em}
-.bar{height:.5em;margin-top:.3em;border-radius:1em;background:rgba(255,255,255,.1);overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#4f84ff,#8aa8ff);box-shadow:0 0 14px var(--glow)}
-.empty{color:var(--muted);background:none;border:0;box-shadow:none;padding-left:0}
+.goal div span:last-child{color:var(--accent);font-weight:650}
+.bar{height:.5em;margin-top:.35em;border-radius:1em;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:1em;background:linear-gradient(90deg,#3d6bff,#9b83ff)}
+.empty{color:var(--muted);border:0}
+#theme{align-self:flex-start;font-size:.8em;padding:.4em 1em;background:var(--track);color:var(--text);box-shadow:none}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #login>div{width:min(90vw,24em);padding:2em;display:flex;flex-direction:column;gap:.8em;text-align:center}
-input,button{font:inherit;color:var(--text);padding:.8em 1em;border-radius:1em;border:1px solid var(--gb);background:var(--gfill2)}
-button{background:linear-gradient(180deg,#5f90ff,#2b59ff 55%,#2045e8);box-shadow:0 0 26px var(--glow),inset 0 1.5px 0 rgba(255,255,255,.55);cursor:pointer}
-:focus{outline:3px solid #fff;outline-offset:2px}
-#msg{color:#ff9db0;min-height:1.4em}
-@media (orientation:portrait){html,body{overflow:auto;height:auto}#board{height:auto}.cols{display:flex;flex-direction:column}.list{overflow:visible}}
+input,button{font:inherit;color:var(--text);padding:.8em 1em;border-radius:1em;border:1px solid var(--edge);background:var(--card)}
+button{background:linear-gradient(180deg,#5f90ff,#2648e8);color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#msg{color:#e0476a;min-height:1.4em}
+@media (orientation:portrait){html,body{overflow:auto;height:auto}#board{height:auto}header{flex-wrap:wrap}.hi{border:0;padding:0}.cols{display:flex;flex-direction:column}.list{overflow:visible}}
 </style>
 </head>
 <body>
 <main id="board" hidden>
   <header>
-    <div><div id="date"></div><div id="clock"></div><div id="hello"></div><div id="status"></div></div>
+    <div id="clock"></div>
+    <div class="hi"><div id="hello"></div><div id="date"></div><div id="status"></div></div>
     <svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle id="rbar" cx="60" cy="60" r="50" transform="rotate(-90 60 60)" stroke-dasharray="314.2" stroke-dashoffset="314.2"/><text id="rnum" x="60" y="62">0/0</text><text class="lab" x="60" y="80">terminées</text></svg>
+    <button id="theme"></button>
   </header>
   <div class="cols">
     <div class="col"><section id="tasks"><h2>À faire <small></small></h2><ul class="list"></ul></section><section id="ideas"><h2>Idées <small></small></h2><ul class="list"></ul></section></div>
@@ -78,6 +85,15 @@ button{background:linear-gradient(180deg,#5f90ff,#2b59ff 55%,#2045e8);box-shadow
   <p id="msg" role="alert">Chargement…</p>
 </div></div>
 
+<script>
+(function(){
+  var t='dark';try{t=localStorage.getItem('zenpanel-tv-theme')||t}catch(e){}
+  var q=/theme=(blanc|noir)/.exec(location.search);if(q)t=q[1]==='blanc'?'light':'dark';
+  var b=document.getElementById('theme');
+  function set(){document.documentElement.dataset.theme=t;b.textContent=t==='light'?'Thème sombre':'Thème blanc';try{localStorage.setItem('zenpanel-tv-theme',t)}catch(e){}}
+  b.onclick=function(){t=t==='light'?'dark':'light';set()};set();
+})();
+</script>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.14.1/';
 const $=s=>document.querySelector(s);
